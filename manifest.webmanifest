@@ -1,0 +1,9 @@
+{
+  "name": "Xạ thủ nói KHÔNG với ma túy",
+  "short_name": "Xạ thủ 3D",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#222064",
+  "theme_color": "#222064",
+  "icons": []
+}
