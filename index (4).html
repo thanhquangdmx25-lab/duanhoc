@@ -576,12 +576,13 @@ ground.receiveShadow = true;
 scene.add(ground);
 
 
-// 6.1. POLY HAVEN - FAST WEB TEXTURES (2K/1K WEBP)
-// Bản tối ưu thay cho bộ 8K/EXR rất nặng: tải nhanh, giảm RAM/GPU, vẫn giữ màu và vân gạch thật.
+// 6.1. POLY HAVEN - SHARP WEB TEXTURES (4K/2K WEBP)
+// Bản tối ưu từ nguồn 8K: màu và độ nổi 4K, độ nhám 2K; giữ chi tiết rõ hơn nhưng vẫn nhẹ hơn rất nhiều so với bộ 8K gốc.
 // Texture Canvas phía trên tiếp tục làm nền dự phòng nếu mạng hoặc file texture gặp lỗi.
 const POLYHAVEN_BRICK_DIR = './red_brick_pavers_fast/';
-const brickRepeat = 5;
-const brickAnisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+const brickRepeat = 18; // 18x18 tiling: kích thước viên gạch gần tỷ lệ lát sân thực tế, tránh phóng quá lớn
+
+const brickAnisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
 
 function loadTextureAsync(loader, url) {
   return new Promise((resolve, reject) => {
@@ -609,12 +610,12 @@ async function applyPolyhavenBrickMaterial() {
   try {
     const colorMap = await loadTextureAsync(
       imageLoader,
-      POLYHAVEN_BRICK_DIR + 'red_brick_color_2k.webp'
+      POLYHAVEN_BRICK_DIR + 'red_brick_color_4k.webp?v=sharp4k'
     );
     ground.material.map = preparePaverTexture(colorMap, true);
     ground.material.color.set(0xffffff);
     ground.material.needsUpdate = true;
-    console.info('[Hội Chợ Tết 3D] Đã hiển thị màu gạch tối ưu 2K.');
+    console.info('[Hội Chợ Tết 3D] Đã hiển thị màu gạch WebP 4K sắc nét.');
   } catch (error) {
     console.warn('[Hội Chợ Tết 3D] Không tải được màu gạch; tiếp tục dùng nền dự phòng.', error);
     return;
@@ -622,13 +623,13 @@ async function applyPolyhavenBrickMaterial() {
 
   // Hai map bề mặt được tải song song; không còn tải normal EXR và displacement PNG 8K.
   const [heightResult, roughnessResult] = await Promise.allSettled([
-    loadTextureAsync(imageLoader, POLYHAVEN_BRICK_DIR + 'red_brick_height_2k.webp'),
-    loadTextureAsync(imageLoader, POLYHAVEN_BRICK_DIR + 'red_brick_rough_1k.webp')
+    loadTextureAsync(imageLoader, POLYHAVEN_BRICK_DIR + 'red_brick_height_4k.webp?v=sharp4k'),
+    loadTextureAsync(imageLoader, POLYHAVEN_BRICK_DIR + 'red_brick_rough_2k.webp?v=sharp4k')
   ]);
 
   if (heightResult.status === 'fulfilled') {
     ground.material.bumpMap = preparePaverTexture(heightResult.value);
-    ground.material.bumpScale = 0.022;
+    ground.material.bumpScale = 0.042;
   } else {
     console.warn('[Hội Chợ Tết 3D] Không tải được bản đồ độ nổi; vẫn giữ màu gạch.', heightResult.reason);
   }
@@ -646,7 +647,7 @@ async function applyPolyhavenBrickMaterial() {
   ground.material.clearcoatRoughness = 0.48;
   ground.material.envMapIntensity = 1.05;
   ground.material.needsUpdate = true;
-  console.info('[Hội Chợ Tết 3D] Đã nạp xong vật liệu gạch WebP tối ưu.');
+  console.info('[Hội Chợ Tết 3D] Đã nạp xong vật liệu gạch WebP 4K/2K sắc nét.');
 }
 
 // Chạy nền, không chặn khởi tạo cảnh, nhân vật, âm thanh hoặc gameplay.
@@ -1142,28 +1143,29 @@ gltfLoader.load('./glb/peach_blossom.glb', gltf => {
   });
 }, undefined, () => {});
 
-// 10. NẠP DÀN 10 NHÂN VẬT .GLB (TỶ LỆ CHUẨN 2.1M, THẦY NHỎ NGỒI, KHÁCH VÀO QUẦY CỤ THỂ)
+// 10. NẠP NHÂN VẬT: CHIỀU CAO RIÊNG CHO TỪNG MODEL (đơn vị mét)
+// Hai GLB chủ quầy mới đã được đo bounding box thực tế: đua vịt ~1.818 m,
+// bắn bóng ~1.789 m. Các model còn lại dùng mức chiều cao hợp lý theo vai trò.
 const characterConfigs = [
-  // Hai chủ quầy mới: giữ đúng tỉ lệ gốc khoảng 1.8 m, đứng sau mặt bàn và hướng ra lối khách.
   { file: './glb/chuquaduavit.glb', height: 1.82, name: 'Chủ Quầy Đua Vịt', msg: 'Đua vịt đầu xuân rinh lộc may mắn nào bạn ơi!', pos: [-9.5, 0, -14.2], rot: 0, mode: 'vendor' },
-  { file: './glb/chuquanbansung.glb', height: 1.82, name: 'Chủ Trường Bắn Bóng', msg: 'Trổ tài thiện xạ nhận quà Tết cực chất!', pos: [0, 0, -16.2], rot: 0, mode: 'vendor' },
-  { file: './glb/chuquanduangua.glb', height: 1.95, name: 'Chủ Quầy Đua Ngựa', msg: 'Mã đáo thành công! Chọn chiến mã của bạn đi!', pos: [9.5, 0, -14.2], rot: 0, mode: 'vendor' },
-  { file: './glb/thaynho.glb', name: 'Thầy Đồ Nhỏ', msg: 'Khai bút đầu xuân: Chúc bạn Phúc Lộc Thọ toàn vẹn!', pos: [-5.42, 0.18, 10.95], rot: 0.65, mode: 'sit' },
+  { file: './glb/chuquanbansung.glb', height: 1.79, name: 'Chủ Trường Bắn Bóng', msg: 'Trổ tài thiện xạ nhận quà Tết cực chất!', pos: [0, 0, -16.2], rot: 0, mode: 'vendor' },
+  { file: './glb/chuquanduangua.glb', height: 1.84, name: 'Chủ Quầy Đua Ngựa', msg: 'Mã đáo thành công! Chọn chiến mã của bạn đi!', pos: [9.5, 0, -14.2], rot: 0, mode: 'vendor' },
+  { file: './glb/thaynho.glb', height: 1.34, name: 'Thầy Đồ Nhỏ', msg: 'Khai bút đầu xuân: Chúc bạn Phúc Lộc Thọ toàn vẹn!', pos: [-5.42, 0.18, 10.95], rot: 0.65, mode: 'sit' },
 
-  { file: './glb/chuquanvongquay.glb', fallback: './glb/khach5.glb', height: 1.95, name: 'Chủ Quầy Vòng Quay', msg: 'Quay là trúng! Vòng quay may mắn rinh lộc đầu xuân nào!', pos: [9.5, 0, 11.9], rot: -Math.PI / 2, mode: 'vendor' },
+  { file: './glb/chuquanvongquay.glb', fallback: './glb/khach5.glb', height: 1.82, name: 'Chủ Quầy Vòng Quay', msg: 'Quay là trúng! Vòng quay may mắn rinh lộc đầu xuân nào!', pos: [9.5, 0, 11.9], rot: -Math.PI / 2, mode: 'vendor' },
 
-  // Khách ghé vào đúng từng quầy cụ thể (không đi lung tung)
-  { file: './glb/khach.glb', name: 'Khách Du Xuân', msg: 'Đàn vịt vàng bơi nhìn vui mắt quá!', pos: [-9.5, 0, -10.1], rot: Math.PI, mode: 'visitor' },
-  { file: './glb/khach1.glb', name: 'Khách Tham Quan', msg: 'Để mình thử bắn trúng quả bóng bay đỏ kia xem sao!', pos: [0, 0, -12.1], rot: Math.PI, mode: 'visitor' },
-  { file: './glb/khach2.glb', name: 'Khách Du Xuân', msg: 'Chú ngựa nâu chạy nhanh thật, năm mới mã đáo thành công!', pos: [9.5, 0, -10.1], rot: Math.PI, mode: 'visitor' },
-  { file: './glb/khach3.glb', name: 'Khách Ghé Quầy Tò He', msg: 'Tò he nặn khéo quá, đủ sắc màu ngày Tết!', pos: [-6.1, 0, 3.5], rot: -Math.PI / 2, mode: 'visitor' },
-  { file: './glb/khack4.glb', name: 'Khách Ghé Quầy Bánh Chưng', msg: 'Bánh chưng xanh dưa hấu đỏ đúng hương vị Tết cổ truyền!', pos: [6.1, 0, 3.5], rot: Math.PI / 2, mode: 'visitor' },
-  { file: './glb/khach5.glb', name: 'Khách Ghé Quầy Ngũ Quả', msg: 'Mâm ngũ quả đầy đặn cầu mong một năm sung túc!', pos: [6.1, 0, -4.2], rot: Math.PI / 2, mode: 'visitor' }
+  // Khách ghé từng quầy: chiều cao được đặt riêng để tạo cảm giác tự nhiên, không đồng loạt quá cao.
+  { file: './glb/khach.glb', height: 1.70, name: 'Khách Du Xuân', msg: 'Đàn vịt vàng bơi nhìn vui mắt quá!', pos: [-9.5, 0, -10.1], rot: Math.PI, mode: 'visitor' },
+  { file: './glb/khach1.glb', height: 1.66, name: 'Khách Tham Quan', msg: 'Để mình thử bắn trúng quả bóng bay đỏ kia xem sao!', pos: [0, 0, -12.1], rot: Math.PI, mode: 'visitor' },
+  { file: './glb/khach2.glb', height: 1.76, name: 'Khách Du Xuân', msg: 'Chú ngựa nâu chạy nhanh thật, năm mới mã đáo thành công!', pos: [9.5, 0, -10.1], rot: Math.PI, mode: 'visitor' },
+  { file: './glb/khach3.glb', height: 1.62, name: 'Khách Ghé Quầy Tò He', msg: 'Tò he nặn khéo quá, đủ sắc màu ngày Tết!', pos: [-6.1, 0, 3.5], rot: -Math.PI / 2, mode: 'visitor' },
+  { file: './glb/khach4.glb', height: 1.68, name: 'Khách Ghé Quầy Bánh Chưng', msg: 'Bánh chưng xanh dưa hấu đỏ đúng hương vị Tết cổ truyền!', pos: [6.1, 0, 3.5], rot: Math.PI / 2, mode: 'visitor' },
+  { file: './glb/khach5.glb', height: 1.65, name: 'Khách Ghé Quầy Ngũ Quả', msg: 'Mâm ngũ quả đầy đặn cầu mong một năm sung túc!', pos: [6.1, 0, -4.2], rot: Math.PI / 2, mode: 'visitor' }
 ];
 
 characterConfigs.forEach(cfg => {
   const loadFile = file => gltfLoader.load(file, gltf => {
-    const height = cfg.height ?? (cfg.mode === 'sit' ? 1.65 : 2.15);
+    const height = cfg.height;
     const model = normalizeAndPlaceGLB(gltf.scene, height, new THREE.Vector3(...cfg.pos), cfg.rot);
     scene.add(model);
 
@@ -1289,8 +1291,8 @@ window.addEventListener('resize', () => {
 
 // ================= NÂNG CẤP V3: không khí, cổng chào, đám đông, đèn riêng =================
 // 1. Mặt đường ướt, khe gạch sâu hơn
-ground.material.roughness = 0.78; ground.material.clearcoat = 0.12; ground.material.clearcoatRoughness = 0.42;
-ground.material.envMapIntensity = 1.25; ground.material.bumpScale = 0.022; ground.material.userData.up = true;
+ground.material.roughness = 0.88; ground.material.clearcoat = 0.035; ground.material.clearcoatRoughness = 0.62;
+ground.material.envMapIntensity = 0.88; ground.material.bumpScale = 0.042; ground.material.userData.up = true;
 
 // 4. Dây đèn nháy + đèn lồng nhiều tầng giăng ngang lối đi
 const fairyZ = [-8, -4, 0, 4, 8, 12, 16], BPS = 18, fairyN = fairyZ.length * BPS;
