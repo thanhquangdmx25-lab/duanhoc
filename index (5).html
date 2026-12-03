@@ -218,6 +218,7 @@ window.addEventListener('keydown', e => {
 
 
 // 1. RENDERER & GTA-STYLE COLOR PIPELINE (ACESFilmic + PCFSoftShadowMap)
+const TAU = Math.PI * 2; // (file gốc dùng TAU nhưng chưa khai báo nên game bị lỗi ngay khi khởi động)
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.25));
@@ -2753,6 +2754,28 @@ fairEnterBtn.addEventListener('click', () => {
 });
 
 
+
+// ===== VẬT THỂ KHÔNG THỂ XUYÊN QUA: quầy, cột đèn, cổng chào, cây, nhân vật =====
+const SOLID_RECTS = [[-9.5, -13.0, 2.9, 2.4], [0.0, -15.0, 3.1, 2.4], [9.5, -13.0, 2.9, 2.4], [-8.8, 3.5, 2.1, 2.4], [-8.8, -4.2, 2.1, 2.4], [8.8, 3.5, 2.1, 2.4], [8.8, -4.2, 2.1, 2.4], [8.8, 10.6, 2.1, 2.4]]; // [tâm x, tâm z, nửa rộng x, nửa rộng z]
+const SOLID_CIRCLES = [];
+for (let zz = -8; zz <= 16; zz += 4) { SOLID_CIRCLES.push([-3.4, zz, 0.32], [3.4, zz, 0.32]); }   // cột đèn lồng
+SOLID_CIRCLES.push([-4.5, 19.5, 0.55], [4.5, 19.5, 0.55]);                                        // hai cột cổng chào
+[[-6.2, 20.2], [6.2, 20.2], [-6.6, 14.8], [6.6, 14.8]].forEach(([x, z]) => SOLID_CIRCLES.push([x, z, 0.55])); // cây đào, mai
+const PLAYER_R = 0.5;
+function resolveCollisions() {
+  for (let pass = 0; pass < 2; pass++) {
+    SOLID_RECTS.forEach(([cx, cz, hx, hz]) => {
+      const dx = playerPos.x - cx, dz = playerPos.z - cz, ox = hx + PLAYER_R - Math.abs(dx), oz = hz + PLAYER_R - Math.abs(dz);
+      if (ox > 0 && oz > 0) { if (ox < oz) playerPos.x += (dx >= 0 ? 1 : -1) * ox; else playerPos.z += (dz >= 0 ? 1 : -1) * oz; }
+    });
+    const circles = SOLID_CIRCLES.concat(npcs.map(n => [n.model.position.x, n.model.position.z, 0.55]));
+    circles.forEach(([cx, cz, r]) => {
+      const dx = playerPos.x - cx, dz = playerPos.z - cz, d = Math.hypot(dx, dz), m = r + PLAYER_R;
+      if (d < m) { const k = d > 0.001 ? (m - d) / d : 0; playerPos.x += (d > 0.001 ? dx * k : m); playerPos.z += dz * k; }
+    });
+  }
+}
+
 const AXIS_Z = new THREE.Vector3(0, 0, 1), armQ = new THREE.Quaternion(), armPose = new THREE.Quaternion();
 const angDiff = (a, b) => ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
 
@@ -2817,6 +2840,7 @@ function animate() {
     if (keys['KeyD'] || keys['ArrowRight']) playerPos.addScaledVector(right, moveSpeed);
     playerPos.x = Math.max(-24, Math.min(24, playerPos.x));
     playerPos.z = Math.max(-20, Math.min(32, playerPos.z));
+    resolveCollisions();
   }
 
   updateCamera(dt, elapsed);
