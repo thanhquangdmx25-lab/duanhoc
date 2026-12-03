@@ -407,12 +407,12 @@ const GradeShader = {
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     void main(){
       vec2 c = vUv - 0.5; float d = dot(c,c);
-      vec2 off = c * d * 0.012;
+      vec2 off = c * d * 0.0035;
       vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
       col = mix(vec3(dot(col, vec3(0.2126,0.7152,0.0722))), col, 1.12);
       col *= vec3(1.04, 1.0, 0.94);
       col *= 1.0 - smoothstep(0.12, 0.62, d) * 0.55;
-      col += (hash(vUv * 1500.0 + time) - 0.5) * 0.022;
+      col += (hash(vUv * 1500.0 + time) - 0.5) * 0.008;
       gl_FragColor = vec4(col, 1.0);
     }`
 };
@@ -722,7 +722,7 @@ scene.add(ground);
 // Bản tối ưu từ nguồn 8K: màu và độ nổi 4K, độ nhám 2K; giữ chi tiết rõ hơn nhưng vẫn nhẹ hơn rất nhiều so với bộ 8K gốc.
 // Texture Canvas phía trên tiếp tục làm nền dự phòng nếu mạng hoặc file texture gặp lỗi.
 const POLYHAVEN_BRICK_DIR = './red_brick_pavers_fast/';
-const brickRepeat = 18; // 18x18 tiling: kích thước viên gạch gần tỷ lệ lát sân thực tế, tránh phóng quá lớn
+const brickRepeat = 14; // Viên gạch lớn hơn một chút để thấy rõ mạch vữa và vân bề mặt khi nhìn trong cảnh.
 
 const brickAnisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
 
@@ -748,48 +748,54 @@ function preparePaverTexture(texture, colorTexture = false) {
 async function applyPolyhavenBrickMaterial() {
   const imageLoader = new THREE.TextureLoader();
 
-  // Tải màu trước (file WebP nhỏ), áp dụng ngay để người chơi không phải chờ các map phụ.
+  // Hiển thị bản màu 4K đã sharpen ngay khi tải xong để sân không bị chờ map phụ.
   try {
     const colorMap = await loadTextureAsync(
       imageLoader,
-      POLYHAVEN_BRICK_DIR + 'red_brick_color_4k.webp?v=sharp4k'
+      POLYHAVEN_BRICK_DIR + 'red_brick_color_4k.webp?v=detail4k'
     );
     ground.material.map = preparePaverTexture(colorMap, true);
     ground.material.color.set(0xffffff);
     ground.material.needsUpdate = true;
-    console.info('[Hội Chợ Tết 3D] Đã hiển thị màu gạch WebP 4K sắc nét.');
+    console.info('[Hội Chợ Tết 3D] Đã tải màu gạch 4K sharpen.');
   } catch (error) {
-    console.warn('[Hội Chợ Tết 3D] Không tải được màu gạch; tiếp tục dùng nền dự phòng.', error);
+    console.warn('[Hội Chợ Tết 3D] Không tải được màu gạch; giữ nền dự phòng.', error);
     return;
   }
 
-  // Hai map bề mặt được tải song song; không còn tải normal EXR và displacement PNG 8K.
-  const [heightResult, roughnessResult] = await Promise.allSettled([
-    loadTextureAsync(imageLoader, POLYHAVEN_BRICK_DIR + 'red_brick_height_4k.webp?v=sharp4k'),
-    loadTextureAsync(imageLoader, POLYHAVEN_BRICK_DIR + 'red_brick_rough_2k.webp?v=sharp4k')
+  // Normal map cho cạnh viên gạch bắt sáng sắc hơn; roughness giữ bề mặt lì, không bóng gương.
+  const [normalResult, roughnessResult] = await Promise.allSettled([
+    loadTextureAsync(imageLoader, POLYHAVEN_BRICK_DIR + 'red_brick_normal_4k.webp?v=detail4k'),
+    loadTextureAsync(imageLoader, POLYHAVEN_BRICK_DIR + 'red_brick_rough_2k.webp?v=detail4k')
   ]);
 
-  if (heightResult.status === 'fulfilled') {
-    ground.material.bumpMap = preparePaverTexture(heightResult.value);
-    ground.material.bumpScale = 0.042;
+  if (normalResult.status === 'fulfilled') {
+    ground.material.normalMap = preparePaverTexture(normalResult.value);
+    ground.material.normalScale.set(1.25, 1.25);
   } else {
-    console.warn('[Hội Chợ Tết 3D] Không tải được bản đồ độ nổi; vẫn giữ màu gạch.', heightResult.reason);
+    // Fallback dùng height map nếu normal map không tải được.
+    try {
+      const heightMap = await loadTextureAsync(imageLoader, POLYHAVEN_BRICK_DIR + 'red_brick_height_4k.webp?v=detail4k');
+      ground.material.bumpMap = preparePaverTexture(heightMap);
+      ground.material.bumpScale = 0.055;
+    } catch (heightError) {
+      console.warn('[Hội Chợ Tết 3D] Không tải được normal/height map.', heightError);
+    }
   }
 
   if (roughnessResult.status === 'fulfilled') {
     ground.material.roughnessMap = preparePaverTexture(roughnessResult.value);
   } else {
-    console.warn('[Hội Chợ Tết 3D] Không tải được bản đồ độ nhám; vẫn giữ vật liệu gạch.', roughnessResult.reason);
+    console.warn('[Hội Chợ Tết 3D] Không tải được roughness map.', roughnessResult.reason);
   }
 
-  // Gạch nung hơi nhám, tránh phản chiếu bóng gương và giới hạn anisotropy để giảm tải GPU.
-  ground.material.roughness = 0.84;
-  ground.material.metalness = 0.02;
-  ground.material.clearcoat = 0.08;
-  ground.material.clearcoatRoughness = 0.48;
-  ground.material.envMapIntensity = 1.05;
+  // Gạch nhám, ít phản chiếu để không làm mất chi tiết khi có đèn lồng.
+  ground.material.roughness = 0.92;
+  ground.material.metalness = 0.0;
+  ground.material.clearcoat = 0.0;
+  ground.material.envMapIntensity = 0.72;
   ground.material.needsUpdate = true;
-  console.info('[Hội Chợ Tết 3D] Đã nạp xong vật liệu gạch WebP 4K/2K sắc nét.');
+  console.info('[Hội Chợ Tết 3D] Đã nạp vật liệu gạch 4K sharpen + normal 4K.');
 }
 
 // Chạy nền, không chặn khởi tạo cảnh, nhân vật, âm thanh hoặc gameplay.
