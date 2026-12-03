@@ -619,6 +619,7 @@ header h1{
 <div id="flash"></div>
 <script>window.__RACE_ONLY=true;window.__RACE_MODE="horse";</script>
 <script src="quiz-assets.js"></script>
+<script src="cau-hoi-300.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -667,6 +668,147 @@ const QUESTIONS = [
     options: ["Kể cho cả lớp để chê cười", "Động viên, lắng nghe và báo cho gia đình, thầy cô để cùng giúp đỡ", "Mặc kệ vì không phải chuyện của mình"], correct: 1,
     explain: "Sự quan tâm đúng lúc có thể cứu một con người. Hãy động viên bạn, đừng chê trách và nhờ người lớn cùng giúp đỡ." },
 ];
+
+/* ===== NẠP 10 CÂU ĐƯỢC GIAO TỪ VÒNG QUAY CHỌN TÊN + ĐỘ KHÓ ===== */
+(function loadFairAssignedQuestions() {
+  const STALL_KEY = 'horse';
+  let assigned = [];
+  try {
+    const params = new URLSearchParams(location.search);
+    const packed = params.get('questions');
+    if (packed) assigned = JSON.parse(packed) || [];
+    if (!assigned.length && window.CauHoi300) {
+      assigned = window.CauHoi300.getAssignedQuestions(STALL_KEY, {
+        studentName: params.get('student') || '',
+        difficulty: params.get('difficulty') || ''
+      }) || [];
+    }
+  } catch (err) {
+    console.warn('Không nạp được bộ câu hỏi của lượt chơi:', err);
+    assigned = [];
+  }
+  if (!Array.isArray(assigned) || !assigned.length) return;
+  const converted = assigned.map((item, index) => ({
+    q: String(item.question || '').trim(),
+    options: Array.isArray(item.options) ? item.options.map(String) : [],
+    correct: typeof item.answer === 'number' ? item.answer : 0,
+    explain: item.explanation || '',
+    type: item.type === 'short' ? 'short' : 'mcq',
+    sampleAnswer: item.sampleAnswer ? String(item.sampleAnswer) : '',
+    id: item.id || (STALL_KEY + '-' + (index + 1)),
+    difficulty: item.difficulty || ''
+  })).filter(item => item.q);
+  if (!converted.length) return;
+  QUESTIONS.length = 0;
+  converted.forEach(item => QUESTIONS.push(item));
+  window.__FAIR_ASSIGNED_QUESTIONS = converted;
+})();
+
+// Trang hội chợ gửi thêm bộ câu hỏi: nếu chưa nạp được thì tải lại kèm dữ liệu.
+window.addEventListener('message', event => {
+  const data = event.data;
+  if (!data || data.type !== 'FAIR_CONFIG' || !Array.isArray(data.questions) || !data.questions.length) return;
+  if (window.__FAIR_ASSIGNED_QUESTIONS) return;
+  try {
+    const url = new URL(location.href);
+    url.searchParams.set('questions', JSON.stringify(data.questions));
+    location.replace(url.href);
+  } catch (err) {}
+});
+
+/* ===== CÂU TỰ LUẬN NGẮN: nhập câu trả lời, xem đáp án mẫu và tự chấm ===== */
+function openFairShortQuestion(qIdx) {
+  curQ = qIdx;
+  const Q = QUESTIONS[qIdx], box = $("opts");
+  scnStep = -1; $("scn").hidden = true; $("scn").innerHTML = "";
+  box.hidden = false; box.innerHTML = "";
+  $("next").textContent = "Tiếp tục";
+  const answeredCount = results.filter(r => r !== null).length + 1;
+  $("qNum").textContent = `Lượt ${answeredCount}/${N} • Câu ${qIdx + 1} (tự luận ngắn)`;
+  $("qText").textContent = `Câu ${qIdx + 1}: ${Q.q}`;
+
+  const input = document.createElement("textarea");
+  input.rows = 3;
+  input.placeholder = "Nhập câu trả lời của em...";
+  input.style.cssText = "width:100%;box-sizing:border-box;padding:10px 12px;border:3px solid #1d1450;border-radius:12px;font:inherit;font-size:1rem;resize:vertical;background:#fff;color:#1d1450";
+  box.append(input);
+
+  const revealBtn = document.createElement("button");
+  revealBtn.type = "button"; revealBtn.className = "opt";
+  revealBtn.innerHTML = '<span class="ltr">?</span><span>Xem đáp án mẫu</span>';
+  box.append(revealBtn);
+
+  const sample = document.createElement("div");
+  sample.hidden = true;
+  sample.style.cssText = "padding:10px 12px;border-radius:12px;background:#e8fff3;border:2px dashed #1d1450;font-weight:700";
+  sample.textContent = "Đáp án mẫu: " + (Q.sampleAnswer || "(chưa có)");
+  box.append(sample);
+
+  const grade = document.createElement("div");
+  grade.hidden = true;
+  grade.style.cssText = "display:flex;gap:10px;flex-wrap:wrap";
+  const yes = document.createElement("button");
+  yes.type = "button"; yes.className = "opt"; yes.style.flex = "1";
+  yes.innerHTML = '<span class="ltr">✓</span><span>Mình làm đúng</span>';
+  const no = document.createElement("button");
+  no.type = "button"; no.className = "opt"; no.style.flex = "1";
+  no.innerHTML = '<span class="ltr">✗</span><span>Mình làm chưa đúng</span>';
+  grade.append(yes, no);
+  box.append(grade);
+
+  revealBtn.onclick = () => {
+    sample.hidden = false;
+    grade.hidden = false;
+    revealBtn.disabled = true;
+    input.disabled = true;
+    yes.onclick = () => fairGradeShort(true, Q, input, revealBtn, yes, no);
+    no.onclick = () => fairGradeShort(false, Q, input, revealBtn, yes, no);
+    yes.focus();
+  };
+
+  $("result").hidden = true;
+  modal.hidden = false;
+  $("card").focus();
+  input.focus();
+}
+
+function fairGradeShort(ok, Q, input, revealBtn, yes, no) {
+  results[curQ] = ok;
+  if (ok) score += POINTS;
+  [input, revealBtn, yes, no].forEach(el => { if (el) el.disabled = true; });
+  updateScore();
+  const m = pickResponseMeme(ok), mb = $("meme");
+  $("verdict").textContent = ok ? MSG_RIGHT : MSG_WRONG;
+  $("verdict").className = "verdict " + (ok ? "good" : "bad");
+  $("answerLine").textContent = "Đáp án mẫu: " + (Q.sampleAnswer || "") + ". " + (Q.explain || "");
+  mb.innerHTML = "";
+  playSound(m, ok);
+  const showEmoji = () => { mb.innerHTML = '<div class="emo"></div>'; mb.firstChild.textContent = m.emoji; };
+  const imgSrc = resolve(m.img);
+  if (imgSrc) {
+    const isVideo = /^data:video|\.(mp4|webm)(\?|$)/i.test(imgSrc);
+    const el = isVideo ? document.createElement("video") : new Image();
+    if (isVideo) {
+      el.muted = !m.videoAudio;
+      el.defaultMuted = !m.videoAudio;
+      el.loop = !!m.loopVideo;
+      el.autoplay = true;
+      el.playsInline = true;
+      el.preload = "auto";
+      if (m.videoAudio) el.volume = 1;
+      curVideo = el;
+    }
+    el.onerror = showEmoji; el.src = imgSrc; mb.append(el);
+    if (isVideo) {
+      const pr = el.play();
+      if (pr && pr.catch) pr.catch(() => { if (m.videoAudio) el.controls = true; });
+    }
+  } else showEmoji();
+  $("cap").textContent = m.text;
+  $("result").hidden = false;
+  $("next").focus();
+}
+
 
 /* ==========================================================================
    ★★★ SỬA ẢNH / GIF MEME VÀ ÂM THANH TẠI ĐÂY ★★★
@@ -2335,6 +2477,7 @@ function openQ(originalIndex) {
   curQ = qIdx;
   const Q = QUESTIONS[qIdx], box = $("opts");
   if (Q.steps) { openScenario(qIdx); return; }
+  if (Q.type === 'short') { openFairShortQuestion(qIdx); return; }
   scnStep = -1; $("scn").hidden = true; $("scn").innerHTML = ""; box.hidden = false; $("next").textContent = "Tiếp tục";
   const answeredCount = results.filter(r => r !== null).length + 1;
   const raceTag = (lastWinnerMeta && lastWinnerMeta.qIndex === qIdx)
@@ -2410,27 +2553,40 @@ $("next").onclick = () => {
   $("scn").hidden = true; $("scn").innerHTML = ""; scnStep = -1;
   modal.hidden = true;
   document.activeElement.blur();
+  if (window.FairProgress && QUESTIONS[curQ] && QUESTIONS[curQ].id) {
+    window.FairProgress.record(QUESTIONS[curQ], results[curQ]);
+  }
   const t = tiles[curB]; bRes[curB] = results[curQ];
   t.classList.remove("hit");
   t.classList.add(results[curQ] ? "ok" : "bad", "gone");
   t.querySelector(".lb").textContent = results[curQ] ? "✓" : "✗";
-  if (results.every(r => r !== null)) showFinal(); else locked = false;
+  if (window.__fairAfterAnswer) { locked = true; window.__fairAfterAnswer(); }
+  else if (results.every(r => r !== null)) showFinal(); else locked = false;
 };
 
 // Tổng kết và chơi lại
 function showFinal() {
-  const c = results.filter(Boolean).length, r = RANKS.find(x => c / N >= x.min);
-  $("fTitle").textContent = r.title; $("fScore").textContent = score;
-  $("fOk").textContent = c + "/" + N; $("fNote").textContent = r.note;
-  $("final").hidden = false; $("again").focus();
+  const c = results.filter(Boolean).length;
+  const progress = (window.CauHoi300 && window.CauHoi300.getProgress) ? window.CauHoi300.getProgress() : null;
+  const totalDone = progress ? progress.total : c;
+  const complete = progress ? progress.complete : totalDone >= 30;
+  $("fTitle").textContent = complete ? "🎉 Hoàn thành 30/30 câu!" : `✅ Hoàn thành quầy này (${totalDone}/30 câu)`;
+  $("fScore").textContent = score;
+  $("fOk").textContent = c + "/" + N;
+  $("fNote").textContent = complete
+    ? "Em đã trả lời đủ 30 câu của lượt chơi. Hãy quay lại trang chủ để chọn học sinh tiếp theo."
+    : `Em đã trả lời ${totalDone}/30 câu. Hãy sang hai quầy còn lại để hoàn thành đủ 30 câu.`;
+  $("final").hidden = false;
+  $("again").textContent = complete ? "↩ Quay lại chọn học sinh" : "↩ Về trang chủ";
+  $("again").focus();
+  if (window.FairProgress) window.FairProgress.refresh();
 }
 $("again").onclick = () => {
-  lastRightMeme = null;
-  score = 0; results = Array(N).fill(null); bRes = Array(N).fill(null); u = 0; dir = 1; cur = 0;
-  tiles.forEach((t, i) => { t.className = "tile"; t.querySelector(".lb").textContent = ""; });
-  tiles[0].classList.add("aim");
-  $("final").hidden = true; document.activeElement.blur();
-  updateScore(); locked = false;
+  if (window.parent !== window) {
+    try { parent.postMessage({ fairClose: 1 }, '*'); } catch (err) {}
+  } else {
+    location.href = 'index (6).html';
+  }
 };
 
 // Điều khiển: phím ENTER hoặc nút Bắn
@@ -4862,14 +5018,22 @@ if (window.__RACE_ONLY) {
   async function startRound() {
     if (!results.some(r => r === null)) return;
     locked = true; curB = results.findIndex(r => r === null);
-    const q = await chooseQuestion(); openQ(q);
+    openQ(curB);
   }
+  async function fairRaceReward() {
+    const candidates = QUESTIONS.map((_, i) => ({ qIndex: i, originalIndex: i, displayNum: i + 1, label: 'Câu ' + (i + 1) }));
+    if (typeof THREE === 'undefined' || !Race3DEngine || typeof Race3DEngine.runRace !== 'function') return;
+    try { await Race3DEngine.runRace(candidates); } catch (err) { console.warn('Không chạy được đua 3D:', err); }
+  }
+  window.__fairAfterAnswer = async function () {
+    await fairRaceReward();
+    if (results.every(r => r !== null)) showFinal();
+    else { locked = false; startRound(); }
+  };
   const intro = document.createElement('div'); intro.id = 'fairIntro';
-  intro.innerHTML = `<div class="fc"><h2>🐎 ĐUA NGỰA – XẠ THỦ NÓI KHÔNG VỚI MA TÚY</h2><p>Ngựa nào về nhất sẽ chọn câu hỏi cho bạn. Trả lời đúng để ghi điểm, mỗi câu trả lời đều có meme!<br>Có 7 câu hỏi.</p><button id="fairGo">▶ Bắt đầu đua</button></div>`;
+  intro.innerHTML = `<div class="fc"><h2>🐎 ĐUA NGỰA – XẠ THỦ NÓI KHÔNG VỚI MA TÚY</h2><p>Trả lời câu hỏi trước, sau đó các chiến mã sẽ đua. Mỗi câu trả lời đều có meme!<br>Có ${N} câu hỏi.</p><button id="fairGo">▶ Bắt đầu trả lời</button></div>`;
   document.body.appendChild(intro);
   document.getElementById('fairGo').onclick = () => { intro.style.display = 'none'; startRound(); };
-  $("next").addEventListener("click", () => { setTimeout(() => { if ($("final").hidden) startRound(); }, 350); });
-  $("again").addEventListener("click", () => { setTimeout(startRound, 350); });
 }
 
 </script>
@@ -4891,6 +5055,49 @@ window.addEventListener("DOMContentLoaded", () => {
 <script>
 function fairExit(){ if (window.parent !== window) parent.postMessage({ fairClose: 1 }, '*'); else if (history.length > 1) history.back(); else window.close(); }
 document.getElementById('fairExit').addEventListener('click', fairExit);
+</script>
+
+<!-- ===== HUD TIẾN ĐỘ 30 CÂU ===== -->
+<style>
+#fairHud{position:fixed;top:12px;left:12px;z-index:100000;pointer-events:none;max-width:calc(100vw - 120px);padding:8px 14px;border-radius:12px;border:2px solid #ffd166;background:rgba(45,8,18,.92);color:#fff3c4;font:700 13px/1.35 Arial,sans-serif;box-shadow:0 4px 18px #0008;text-shadow:0 1px 2px #000}
+#fairHud b{color:#ffe08a}
+#fairHud .diff{display:inline-block;margin:0 4px;padding:1px 8px;border-radius:999px;background:#b5172c;color:#fff}
+#fairHud.is-done{border-color:#2ee6a6;background:rgba(8,60,40,.94)}
+@media(max-width:600px){#fairHud{top:8px;left:8px;font-size:11px;padding:6px 10px}}
+</style>
+<div id="fairHud" role="status" aria-live="polite">Đang tải tiến độ...</div>
+<script>
+(function () {
+  'use strict';
+  const el = document.getElementById('fairHud');
+  if (!el) return;
+  function refresh() {
+    let p = null;
+    try { p = window.CauHoi300 && window.CauHoi300.getProgress ? window.CauHoi300.getProgress() : null; } catch (e) {}
+    if (!p || !p.roundId) { el.textContent = 'Chưa có lượt chơi'; return; }
+    const name = p.studentName || 'Học sinh';
+    const diff = p.difficultyLabel || (p.difficulty || '').toUpperCase();
+    const target = p.target || 30;
+    el.innerHTML = '<b></b> <span class="diff"></span> • Tiến độ <b></b>/' + target + ' câu';
+    el.querySelector('b').textContent = name;
+    el.querySelector('.diff').textContent = diff;
+    const nums = el.querySelectorAll('b');
+    nums[nums.length - 1].textContent = p.total;
+    el.classList.toggle('is-done', !!p.complete);
+    el.title = 'Đúng ' + p.correct + '/' + p.total + ' câu đã trả lời';
+  }
+  window.FairProgress = {
+    refresh: refresh,
+    record: function (question, ok) {
+      if (!question || !question.id || !window.CauHoi300) return;
+      try { window.CauHoi300.markAnswered(question.id, !!ok); } catch (e) {}
+      refresh();
+    }
+  };
+  refresh();
+  window.addEventListener('storage', refresh);
+  setInterval(refresh, 1500);
+})();
 </script>
 </body>
 </html>

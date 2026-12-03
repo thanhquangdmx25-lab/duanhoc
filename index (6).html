@@ -144,6 +144,21 @@
     .fair-wheel-wrap { width:min(68vh,490px); }
   }
 
+
+  /* ===== BƯỚC 2: VÒNG QUAY CHỌN ĐỘ KHÓ ===== */
+  .fair-step-badge {
+    display: inline-block; padding: 4px 12px; border-radius: 999px;
+    background: rgba(255, 209, 102, 0.16); border: 1px solid rgba(255, 209, 102, 0.45);
+    color: #ffd166; font-size: 11px; font-weight: 800; letter-spacing: 1px; margin-bottom: 10px;
+  }
+  #fair-difficulty-btn { display: none; background: linear-gradient(180deg, #ff9f43, #ee5253); color: #fff; border-color: #ffd166; }
+  #fair-difficulty-btn.visible { display: block; animation: fairEnterPulse 1.6s ease-in-out infinite; }
+  #player-badge {
+    margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255, 209, 102, 0.4);
+    font-size: 12px; color: #ffe9b1; display: none;
+  }
+  #player-badge span { color: #ffd166; font-weight: 700; }
+
 </style>
 <script type="importmap">
 {
@@ -153,6 +168,7 @@
   }
 }
 </script>
+<script src="cau-hoi-300.js"></script>
 </head>
 <body>
   <div id="hud">
@@ -164,6 +180,7 @@
        • <b>M</b>: Bật/tắt nhạc Tết • <b>N</b>: Bài tiếp<br>
        • <b>Q</b>: Bật/tắt AO (nếu máy yếu bị giật)<br>
        • <b>Lại gần quầy & nhân vật</b>: Nhận lời chúc Tết</p>
+    <div id="player-badge">👤 Học sinh: <span id="hud-student">---</span> • 🎯 Độ khó: <span id="hud-diff">---</span></div>
   </div>
   <div id="fps-badge">ULTRA v8 • GTAO + Bloom + MSAA×4 • <span id="fps-val">60</span> FPS</div>
   <div id="greeting-box">
@@ -175,16 +192,17 @@
     <canvas id="fair-celebration-canvas" aria-hidden="true"></canvas>
     <div class="fair-welcome-card">
       <div class="fair-welcome-intro">
-        <div class="fair-welcome-kicker">🏮 Đêm hội xuân 2027</div>
-        <h1 class="fair-welcome-title" id="fair-welcome-heading">Vòng quay<br>may mắn</h1>
-        <p class="fair-welcome-copy">Trước khi bước vào hội chợ, hãy quay một lượt để chọn ngẫu nhiên một trong 43 học sinh. Vòng quay sẽ nhanh dần rồi chậm lại và dừng nhẹ ở tên được chọn!</p>
+        <div class="fair-welcome-kicker" id="fair-welcome-kicker">🏮 Đêm hội xuân 2027 • Bước 1/2</div>
+        <h1 class="fair-welcome-title" id="fair-welcome-heading">Vòng quay<br>chọn học sinh</h1>
+        <p class="fair-welcome-copy" id="fair-welcome-copy">Trước khi bước vào hội chợ, hãy quay một lượt để chọn ngẫu nhiên một trong 43 học sinh. Vòng quay sẽ nhanh dần rồi chậm lại và dừng nhẹ ở tên được chọn!</p>
         <div class="fair-welcome-actions">
-          <div class="fair-welcome-status" id="fair-wheel-status" aria-live="polite">✨ Sẵn sàng chưa? Nhấn nút bên dưới để quay vòng quay may mắn.</div>
-          <button class="fair-welcome-btn" id="fair-spin-btn" type="button">🎡 QUAY MAY MẮN</button>
+          <div class="fair-welcome-status" id="fair-wheel-status" aria-live="polite">✨ Bước 1: Nhấn nút bên dưới để quay chọn học sinh.</div>
+          <button class="fair-welcome-btn" id="fair-spin-btn" type="button">🎡 QUAY CHỌN TÊN</button>
+          <button class="fair-welcome-btn" id="fair-difficulty-btn" type="button">🎯 TIẾP TỤC: QUAY ĐỘ KHÓ</button>
           <button class="fair-welcome-btn" id="fair-enter-btn" type="button">🏮 VÀO HỘI CHỢ 3D</button>
         </div>
-        <p class="fair-welcome-note">Hiện tên gọi trên vòng quay · Tên đầy đủ khi trúng · 43 bạn có cơ hội như nhau</p>
-        <details class="fair-student-details">
+        <p class="fair-welcome-note" id="fair-welcome-note">Hiện tên gọi trên vòng quay · Tên đầy đủ khi trúng · 43 bạn có cơ hội như nhau</p>
+        <details class="fair-student-details" id="fair-student-details">
           <summary>📋 Xem danh sách 43 học sinh</summary>
           <ol id="fair-student-list" class="fair-student-list"></ol>
         </details>
@@ -1576,7 +1594,7 @@ characterConfigs.forEach(cfg => {
       actionState: 'idle'
     });
   }, undefined, err => {
-    console.warn(`[NPC] Không tải được model: ${file}`, err);
+    if (!String(err).includes('DataCloneError')) console.warn(`[NPC] Không tải được model: ${file}`, err);
     if (cfg.fallback && file !== cfg.fallback) loadFile(cfg.fallback);
   });
   loadFile(cfg.file);
@@ -1994,8 +2012,24 @@ const fairWelcome = document.getElementById('fair-welcome');
 const fairWheel = document.getElementById('fair-wheel');
 
 const fairSpinBtn = document.getElementById('fair-spin-btn');
+const fairDifficultyBtn = document.getElementById('fair-difficulty-btn');
 const fairEnterBtn = document.getElementById('fair-enter-btn');
 const fairWheelStatus = document.getElementById('fair-wheel-status');
+const fairWelcomeKicker = document.getElementById('fair-welcome-kicker');
+const fairWelcomeHeading = document.getElementById('fair-welcome-heading');
+const fairWelcomeCopy = document.getElementById('fair-welcome-copy');
+const fairWelcomeNote = document.getElementById('fair-welcome-note');
+const fairStudentDetails = document.getElementById('fair-student-details');
+
+let fairWheelMode = 'student'; // 'student' -> 'difficulty'
+let fairSelectedStudent = '';
+let fairSelectedDifficulty = null;
+
+const fairDifficulties = [
+  { id: 'easy', label: 'DỄ', sub: 'Cơ bản', color: '#1b8a5a', desc: 'Dễ (Câu hỏi nhận biết cơ bản)' },
+  { id: 'medium', label: 'TRUNG BÌNH', sub: 'Vận dụng', color: '#e08e1b', desc: 'Trung bình (Câu hỏi thông hiểu & vận dụng)' },
+  { id: 'hard', label: 'KHÓ', sub: 'Thử thách', color: '#c92535', desc: 'Khó (Câu hỏi phân tích & nâng cao)' }
+];
 const fairStudents = [
   "Nguyễn Nhật Mỹ Anh",
   "Nguyễn Gia Bảo",
@@ -2048,8 +2082,8 @@ fairStudents.forEach((name) => {
   fairStudentList.appendChild(li);
 });
 const fairWheelColors = ['#c92535', '#ef9f28', '#176d63', '#385bb5', '#8e3c91', '#c66b21', '#247d91', '#9a263e'];
-const fairWheelStep = (Math.PI * 2) / fairStudents.length;
-const fairWheelStepDeg = 360 / fairStudents.length;
+let fairWheelStep = (Math.PI * 2) / fairStudents.length;
+let fairWheelStepDeg = 360 / fairStudents.length;
 
 // Lấy tên cuối làm tên gọi; nếu trùng tên thì hiện thêm họ để phân biệt.
 const fairGivenNames = fairStudents.map(fullName => fullName.trim().split(/\s+/).at(-1));
@@ -2071,6 +2105,7 @@ let fairWheelScene = null;
 let fairWheelCamera = null;
 let fairWheelLedMesh = null;
 let fairWheelRoot = null;
+let fairWheelFaceMesh = null;
 let fairWheelAnimationFrame = 0;
 let fairSpinAnimationFrame = 0;
 const fairWheel3DResources = { geometries: [], materials: [], textures: [] };
@@ -2080,18 +2115,19 @@ function trackFairWheelResource(resource, type) {
   return resource;
 }
 
-function createFairWheelFaceTexture() {
+function createFairWheelFaceTexture(mode = 'student') {
   const size = 2048;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d');
   const center = size / 2;
   const radius = size * 0.485;
-  const arc = TAU / fairStudents.length;
+  const count = mode === 'difficulty' ? fairDifficulties.length : fairStudents.length;
+  const arc = TAU / count;
 
   ctx.clearRect(0, 0, size, size);
 
-  for (let i = 0; i < fairStudents.length; i++) {
+  for (let i = 0; i < count; i++) {
     const mid = -Math.PI / 2 + i * arc;
     const start = mid - arc / 2;
     const end = start + arc;
@@ -2100,55 +2136,87 @@ function createFairWheelFaceTexture() {
     ctx.moveTo(center, center);
     ctx.arc(center, center, radius, start, end, false);
     ctx.closePath();
-    ctx.fillStyle = fairWheelColors[i % fairWheelColors.length];
+    ctx.fillStyle = mode === 'difficulty'
+      ? fairDifficulties[i].color
+      : fairWheelColors[i % fairWheelColors.length];
     ctx.fill();
-    ctx.lineWidth = 5;
+    ctx.lineWidth = mode === 'difficulty' ? 10 : 5;
     ctx.strokeStyle = '#ffe9ae';
     ctx.stroke();
 
-    // Keep the exact same abbreviated labels and readability rules as the 2D wheel.
-    const label = fairWheelLabels[i];
-    const labelRadius = radius * 0.855;
-    const tx = center + Math.cos(mid) * labelRadius;
-    const ty = center + Math.sin(mid) * labelRadius;
-    let textAngle = mid + Math.PI / 2;
-    if (Math.cos(mid) < -0.0001 || Math.sin(mid) > 0) textAngle += Math.PI;
+    if (mode === 'difficulty') {
+      const item = fairDifficulties[i];
+      const labelRadius = radius * 0.64;
+      const tx = center + Math.cos(mid) * labelRadius;
+      const ty = center + Math.sin(mid) * labelRadius;
+      let textAngle = mid + Math.PI / 2;
+      if (Math.sin(mid) > 0.15) textAngle += Math.PI;
 
-    ctx.save();
-    ctx.translate(tx, ty);
-    ctx.rotate(textAngle);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 15;
-    ctx.strokeStyle = 'rgba(48, 12, 22, .94)';
-    ctx.fillStyle = '#fffdf2';
-    ctx.shadowColor = 'rgba(0,0,0,.30)';
-    ctx.shadowBlur = 9;
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.rotate(textAngle);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 18;
+      ctx.strokeStyle = 'rgba(35, 8, 16, 0.94)';
+      ctx.fillStyle = '#fffdf2';
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = 14;
+      ctx.font = '1000 94px "Segoe UI", Arial, sans-serif';
+      ctx.strokeText(item.label, 0, -24);
+      ctx.fillText(item.label, 0, -24);
 
-    const maxLabelWidth = arc * labelRadius * 0.86;
-    const fit = (text, base, min) => {
-      ctx.font = `900 ${base}px "Segoe UI", Arial, sans-serif`;
-      const measured = Math.max(1, ctx.measureText(text).width);
-      return Math.max(min, Math.min(base, base * maxLabelWidth / measured));
-    };
-
-    if (label.familyName) {
-      const familySize = fit(label.familyName, 59, 46);
-      ctx.font = `850 ${familySize}px "Segoe UI", Arial, sans-serif`;
-      ctx.strokeText(label.familyName, 0, -29);
-      ctx.fillText(label.familyName, 0, -29);
-      const givenSize = fit(label.givenName, 68, 49);
-      ctx.font = `1000 ${givenSize}px "Segoe UI", Arial, sans-serif`;
-      ctx.strokeText(label.givenName, 0, 31);
-      ctx.fillText(label.givenName, 0, 31);
+      ctx.lineWidth = 12;
+      ctx.fillStyle = '#ffe599';
+      ctx.font = '800 52px "Segoe UI", Arial, sans-serif';
+      ctx.strokeText(item.sub, 0, 48);
+      ctx.fillText(item.sub, 0, 48);
+      ctx.restore();
     } else {
-      const givenSize = fit(label.givenName, 70, 51);
-      ctx.font = `1000 ${givenSize}px "Segoe UI", Arial, sans-serif`;
-      ctx.strokeText(label.givenName, 0, 0);
-      ctx.fillText(label.givenName, 0, 0);
+      const label = fairWheelLabels[i];
+      const labelRadius = radius * 0.855;
+      const tx = center + Math.cos(mid) * labelRadius;
+      const ty = center + Math.sin(mid) * labelRadius;
+      let textAngle = mid + Math.PI / 2;
+      if (Math.cos(mid) < -0.0001 || Math.sin(mid) > 0) textAngle += Math.PI;
+
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.rotate(textAngle);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 15;
+      ctx.strokeStyle = 'rgba(48, 12, 22, .94)';
+      ctx.fillStyle = '#fffdf2';
+      ctx.shadowColor = 'rgba(0,0,0,.30)';
+      ctx.shadowBlur = 9;
+
+      const maxLabelWidth = arc * labelRadius * 0.86;
+      const fit = (text, base, min) => {
+        ctx.font = `900 ${base}px "Segoe UI", Arial, sans-serif`;
+        const measured = Math.max(1, ctx.measureText(text).width);
+        return Math.max(min, Math.min(base, base * maxLabelWidth / measured));
+      };
+
+      if (label.familyName) {
+        const familySize = fit(label.familyName, 59, 46);
+        ctx.font = `850 ${familySize}px "Segoe UI", Arial, sans-serif`;
+        ctx.strokeText(label.familyName, 0, -29);
+        ctx.fillText(label.familyName, 0, -29);
+        const givenSize = fit(label.givenName, 68, 49);
+        ctx.font = `1000 ${givenSize}px "Segoe UI", Arial, sans-serif`;
+        ctx.strokeText(label.givenName, 0, 31);
+        ctx.fillText(label.givenName, 0, 31);
+      } else {
+        const givenSize = fit(label.givenName, 70, 51);
+        ctx.font = `1000 ${givenSize}px "Segoe UI", Arial, sans-serif`;
+        ctx.strokeText(label.givenName, 0, 0);
+        ctx.fillText(label.givenName, 0, 0);
+      }
+      ctx.restore();
     }
-    ctx.restore();
 
     ctx.beginPath();
     ctx.arc(
@@ -2255,6 +2323,7 @@ function createFairWheel3D() {
   const face = new THREE.Mesh(faceGeometry, faceMaterial);
   face.position.z = wheelDepth / 2 + 0.008;
   face.receiveShadow = true;
+  fairWheelFaceMesh = face;
   wheelRoot.add(face);
 
   const goldMaterial = trackFairWheelResource(new THREE.MeshPhysicalMaterial({
@@ -2661,32 +2730,67 @@ if (fairWheelPointer) {
 // Không để thao tác trên bảng chào tác động tới chuột điều khiển camera của game.
 ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach(type => fairWelcome.addEventListener(type, e => e.stopPropagation()));
 
+function switchWheelToDifficultyMode() {
+  fairWheelMode = 'difficulty';
+  fairWheelCompleted = false;
+  fairWheelSpinning = false;
+  fairWheelPhase = 'idle';
+
+  const count = fairDifficulties.length;
+  fairWheelStep = TAU / count;
+  fairWheelStepDeg = 360 / count;
+
+  if (fairWheelRoot) fairWheelRoot.rotation.z = 0;
+  if (fairWheelFaceMesh) {
+    const newTex = createFairWheelFaceTexture('difficulty');
+    fairWheelFaceMesh.material.map = newTex;
+    fairWheelFaceMesh.material.needsUpdate = true;
+  }
+
+  fairWelcomeKicker.textContent = '🎯 Đêm hội xuân 2027 • Bước 2/2';
+  fairWelcomeHeading.innerHTML = 'Vòng quay<br>chọn độ khó';
+  fairWelcomeCopy.innerHTML = `Xin chào <b>${fairSelectedStudent}</b>! Hãy quay tiếp vòng quay độ khó (<b>Dễ</b>, <b>Trung bình</b>, <b>Khó</b>) để hệ thống tạo bộ câu hỏi tương ứng cho các trò chơi trong hội chợ.`;
+  fairWheelStatus.innerHTML = `👤 Học sinh: <b>${fairSelectedStudent}</b><br>🎯 Nhấn nút bên dưới để quay chọn mức độ khó!`;
+  fairWelcomeNote.textContent = 'Hệ thống sẽ tạo câu hỏi theo đúng độ khó và hỏi trước khi súng bắn / vịt chạy / ngựa chạy';
+  if (fairStudentDetails) fairStudentDetails.style.display = 'none';
+
+  fairDifficultyBtn.classList.remove('visible');
+  fairSpinBtn.disabled = false;
+  fairSpinBtn.textContent = '🎯 QUAY ĐỘ KHÓ';
+  fairSpinBtn.focus({ preventScroll: true });
+}
+
+fairDifficultyBtn.addEventListener('click', () => {
+  if (fairWheelMode !== 'student' || !fairWheelCompleted) return;
+  switchWheelToDifficultyMode();
+});
+
 fairSpinBtn.addEventListener('click', () => {
   if (fairWheelSpinning || fairWheelCompleted) return;
 
   fairWheelSpinning = true;
   fairWheelPhase = 'spinning';
   fairSpinBtn.disabled = true;
-  fairWheelStatus.textContent = '🎡 Vòng quay đang xoay nhanh... rồi sẽ chậm dần và dừng nhẹ!';
+  fairWheelStatus.textContent = fairWheelMode === 'student'
+    ? '🎡 Vòng quay chọn tên đang xoay nhanh... rồi sẽ chậm dần!'
+    : '🎯 Vòng quay độ khó đang xoay... chuẩn bị nhận thử thách!';
   prepareFairTickAudio();
 
-  // Chọn đều 1 trong 43 học sinh, không ưu tiên tên nào.
-  fairSelectedIndex = Math.floor(Math.random() * fairStudents.length);
+  const itemCount = fairWheelMode === 'student' ? fairStudents.length : fairDifficulties.length;
+  fairSelectedIndex = Math.floor(Math.random() * itemCount);
   const targetCorrection = (360 - fairSelectedIndex * fairWheelStepDeg + 360) % 360;
   const fullTurns = 7 + Math.floor(Math.random() * 3);
   fairFinalRotation = 360 * fullTurns + targetCorrection;
 
-  // Lướt nhẹ qua mép lát kế bên rồi trượt êm về đúng lát đã được chọn.
-  const gentleOvershoot = 4.7 + Math.random() * 0.9;
+  const gentleOvershoot = (fairWheelMode === 'student' ? 4.7 : 14.0) + Math.random() * 0.9;
   const preStopRotation = fairFinalRotation + gentleOvershoot;
-  const spinDuration = 8.0 + Math.random() * 0.7;
+  const spinDuration = (fairWheelMode === 'student' ? 7.5 : 5.8) + Math.random() * 0.6;
   if (fairSpinAnimationFrame) cancelAnimationFrame(fairSpinAnimationFrame);
   const startAngle = readFairWheelRotation();
   const spinStart = performance.now();
   const spinMs = spinDuration * 1000;
   const easeOut = t => 1 - Math.pow(1 - t, 3);
 
-  // Rotate only the Three.js prize disc. The pointer, frame and stand stay still.
   const animateSpin = now => {
     if (!fairWheelRoot || !fairWheelSpinning) {
       fairSpinAnimationFrame = 0;
@@ -2724,13 +2828,44 @@ fairSpinBtn.addEventListener('click', () => {
       fairWheelCompleted = true;
       if (fairTickerFrame) cancelAnimationFrame(fairTickerFrame);
       fairTickerFrame = 0;
-      const selectedName = fairStudents[fairSelectedIndex];
       launchFairWinnerCelebration();
-      fairWheelStatus.textContent = `🎉 Chúc mừng ${selectedName}! Bạn đã được vòng quay chọn.`;
-      fairSpinBtn.textContent = '✓ ĐÃ CHỌN XONG';
-      fairEnterBtn.classList.add('visible');
-      fairEnterBtn.disabled = false;
-      fairEnterBtn.focus({ preventScroll: true });
+
+      if (fairWheelMode === 'student') {
+        fairSelectedStudent = fairStudents[fairSelectedIndex];
+        fairWheelStatus.innerHTML = `🎉 Chúc mừng <b>${fairSelectedStudent}</b>!<br>Tiếp theo, hãy quay vòng quay chọn độ khó câu hỏi.`;
+        fairSpinBtn.textContent = '✓ ĐÃ CHỌN TÊN';
+        fairDifficultyBtn.classList.add('visible');
+        fairDifficultyBtn.focus({ preventScroll: true });
+      } else {
+        fairSelectedDifficulty = fairDifficulties[fairSelectedIndex];
+        window.__fairPlayerState = {
+          studentName: fairSelectedStudent,
+          difficulty: fairSelectedDifficulty.id,
+          difficultyLabel: fairSelectedDifficulty.label,
+          askBeforeAction: true
+        };
+        let fairRound = null;
+        if (window.CauHoi300 && typeof window.CauHoi300.startRound === 'function') {
+          try {
+            fairRound = window.CauHoi300.startRound(fairSelectedStudent, fairSelectedDifficulty.id, { source: 'wheel' });
+            window.__fairPlayerState = window.CauHoi300.savePlayerState(fairRound, { askBeforeAction: true });
+          } catch (err) {
+            console.warn('Không tạo được lượt câu hỏi:', err);
+            fairRound = null;
+          }
+        }
+        try {
+          localStorage.setItem('fair_player_state', JSON.stringify(window.__fairPlayerState));
+        } catch (e) {}
+        const fairQuestionNote = fairRound
+          ? '<br>🎟️ ' + window.CauHoi300.formatSummary(fairRound)
+          : '<br>⚠️ Chưa nạp được ngân hàng 300 câu, game sẽ dùng câu hỏi mặc định.';
+        fairWheelStatus.innerHTML = `🏆 <b>${fairSelectedStudent}</b> • Độ khó: <b>${fairSelectedDifficulty.label}</b>` + fairQuestionNote;
+        fairSpinBtn.textContent = '✓ ĐÃ CHỌN ĐỘ KHÓ';
+        fairEnterBtn.classList.add('visible');
+        fairEnterBtn.disabled = false;
+        fairEnterBtn.focus({ preventScroll: true });
+      }
     };
     fairSpinAnimationFrame = requestAnimationFrame(settle);
   };
@@ -2738,10 +2873,18 @@ fairSpinBtn.addEventListener('click', () => {
   startFairWheelTicker();
   fairSpinAnimationFrame = requestAnimationFrame(animateSpin);
 });
+
 fairEnterBtn.disabled = true;
 fairEnterBtn.addEventListener('click', () => {
-  if (!fairWheelCompleted || window.__fairStarted) return;
+  if (fairWheelMode !== 'difficulty' || !fairWheelCompleted || window.__fairStarted) return;
   window.__fairStarted = true;
+  const hudStudent = document.getElementById('hud-student');
+  const hudDiff = document.getElementById('hud-diff');
+  const playerBadge = document.getElementById('player-badge');
+  if (hudStudent) hudStudent.textContent = fairSelectedStudent;
+  if (hudDiff && fairSelectedDifficulty) hudDiff.textContent = fairSelectedDifficulty.label;
+  if (playerBadge) playerBadge.style.display = 'block';
+
   // Bắt đầu nhạc sau thao tác xác nhận vào hội chợ của người chơi.
   musicAuto = false;
   window.removeEventListener('pointerdown', musicFirst);
@@ -2781,9 +2924,9 @@ const angDiff = (a, b) => ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (M
 
 // ===== TRÒ CHƠI Ở CÁC QUẦY (tách từ file game: Đua Vịt, Bắn Bóng, Đua Ngựa) =====
 const GAME_STALLS = [
-  { name: 'Đua Vịt', file: 'game-duck.html', x: -9.5, z: -10 },
-  { name: 'Bắn Bóng', file: 'game-shoot.html', x: 0, z: -12 },
-  { name: 'Đua Ngựa', file: 'game-horse.html', x: 9.5, z: -10 }
+  { name: 'Đua Vịt', file: 'game-duck.html', stall: 'duck', x: -9.5, z: -10 },
+  { name: 'Bắn Bóng', file: 'game-shoot.html', stall: 'shoot', x: 0, z: -12 },
+  { name: 'Đua Ngựa', file: 'game-horse.html', stall: 'horse', x: 9.5, z: -10 }
 ];
 const gamePrompt = document.createElement('div');
 gamePrompt.style.cssText = 'position:fixed;bottom:200px;left:50%;transform:translateX(-50%);z-index:11;display:none;padding:10px 22px;border-radius:12px;border:2px solid #ffd166;background:rgba(75,10,20,.94);color:#fff3c4;font:700 16px Arial,sans-serif;cursor:pointer;box-shadow:0 6px 24px #0008';
@@ -2803,9 +2946,56 @@ function openGame(g) {
   if (window.__gameOpen) return;
   window.__gameOpen = true; gamePrompt.style.display = 'none'; greetingBox.classList.remove('active');
   gameWasMusic = Music.on; if (Music.on) { musicStop(); mOn.checked = false; }
-  gameOverlay.innerHTML = '<iframe src="' + g.file + '" allow="autoplay; fullscreen" style="width:100%;height:100%;border:0;background:#12091a"></iframe>';
+
+  const state = window.__fairPlayerState || {
+    studentName: fairSelectedStudent || 'Khách Tham Quan',
+    difficulty: fairSelectedDifficulty ? fairSelectedDifficulty.id : 'medium',
+    difficultyLabel: fairSelectedDifficulty ? fairSelectedDifficulty.label : 'TRUNG BÌNH',
+    askBeforeAction: true
+  };
+  let questions = [];
+  try {
+    if (window.CauHoi300) {
+      const round = window.CauHoi300.getOrCreateRound(state.studentName, state.difficulty);
+      if (round) {
+        window.__fairPlayerState = window.CauHoi300.savePlayerState(round, { askBeforeAction: true });
+        state.studentName = window.__fairPlayerState.studentName;
+        state.difficulty = window.__fairPlayerState.difficulty;
+        state.difficultyLabel = window.__fairPlayerState.difficultyLabel;
+      }
+      questions = window.CauHoi300.getAssignedQuestions(g.stall, {
+        studentName: state.studentName,
+        difficulty: state.difficulty
+      }) || [];
+    }
+  } catch (err) {
+    console.warn('Không lấy được câu hỏi cho quầy:', err);
+    questions = [];
+  }
+  const params = new URLSearchParams({
+    student: state.studentName,
+    difficulty: state.difficulty,
+    difficultyLabel: state.difficultyLabel,
+    askBeforeAction: '1'
+  });
+  if (questions.length) params.set('questions', JSON.stringify(questions));
+
+  gameOverlay.innerHTML = '<iframe src="' + g.file + '?' + params.toString() + '" allow="autoplay; fullscreen" style="width:100%;height:100%;border:0;background:#12091a"></iframe>';
   gameOverlay.style.display = 'block';
-  const fr = gameOverlay.firstChild; fr.addEventListener('load', () => fr.focus());
+  const fr = gameOverlay.firstChild;
+  fr.addEventListener('load', () => {
+    fr.focus();
+    try {
+      fr.contentWindow.postMessage({
+        type: 'FAIR_CONFIG',
+        studentName: state.studentName,
+        difficulty: state.difficulty,
+        difficultyLabel: state.difficultyLabel,
+        askBeforeAction: true,
+        questions: questions
+      }, '*');
+    } catch (err) {}
+  });
 }
 function closeGame() {
   if (!window.__gameOpen) return;
