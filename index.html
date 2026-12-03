@@ -2069,7 +2069,9 @@ let fairWheelRenderer = null;
 let fairWheelScene = null;
 let fairWheelCamera = null;
 let fairWheelLedMesh = null;
+let fairWheelRoot = null;
 let fairWheelAnimationFrame = 0;
+let fairSpinAnimationFrame = 0;
 const fairWheel3DResources = { geometries: [], materials: [], textures: [] };
 
 function trackFairWheelResource(resource, type) {
@@ -2190,8 +2192,8 @@ function createFairWheel3D() {
   fairWheelRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   fairWheelScene = new THREE.Scene();
-  fairWheelCamera = new THREE.PerspectiveCamera(33, 1, 0.1, 60);
-  fairWheelCamera.position.set(0, -0.62, 14.7);
+  fairWheelCamera = new THREE.PerspectiveCamera(33, 1, 0.1, 80);
+  fairWheelCamera.position.set(0, -0.15, 18.6);
   fairWheelCamera.lookAt(0, 0, 0);
 
   fairWheelScene.add(new THREE.HemisphereLight(0xfff1c7, 0x32151d, 1.45));
@@ -2215,6 +2217,7 @@ function createFairWheel3D() {
 
   const wheelRoot = new THREE.Group();
   wheelRoot.rotation.x = -0.035;
+  fairWheelRoot = wheelRoot;
   fairWheelScene.add(wheelRoot);
 
   const sideMaterial = trackFairWheelResource(new THREE.MeshPhysicalMaterial({
@@ -2377,7 +2380,10 @@ function createFairWheel3D() {
   foot.position.set(0, -6.05, -0.04);
   foot.castShadow = true;
   stand.add(foot);
-  wheelRoot.add(stand);
+  // Keep the support stand stationary while the prize disc spins.
+  fairWheelScene.add(stand);
+  fairWheel.style.transition = 'none';
+  fairWheel.style.transform = 'none';
 
   const resizeFair3DWheel = () => {
     if (!fairWheelRenderer || !fairWheel.isConnected) return;
@@ -2597,18 +2603,8 @@ function playFairWheelTick(angularSpeed) {
 }
 
 function readFairWheelRotation() {
-  const transform = getComputedStyle(fairWheel).transform;
-  if (!transform || transform === 'none') return 0;
-  const match = transform.match(/^matrix\(([^)]+)\)$/);
-  if (match) {
-    const values = match[1].split(',').map(Number);
-    return Math.atan2(values[1], values[0]) * 180 / Math.PI;
-  }
-  if (window.DOMMatrixReadOnly) {
-    const matrix = new DOMMatrixReadOnly(transform);
-    return Math.atan2(matrix.b, matrix.a) * 180 / Math.PI;
-  }
-  return 0;
+  // Convert Three.js counter-clockwise rotation to the old clockwise ticker convention.
+  return fairWheelRoot ? -THREE.MathUtils.radToDeg(fairWheelRoot.rotation.z) : 0;
 }
 
 function flickFairWheelPointer(angularSpeed) {
@@ -2683,36 +2679,63 @@ fairSpinBtn.addEventListener('click', () => {
   const gentleOvershoot = 4.7 + Math.random() * 0.9;
   const preStopRotation = fairFinalRotation + gentleOvershoot;
   const spinDuration = 8.0 + Math.random() * 0.7;
-  fairWheel.style.transition = `transform ${spinDuration}s cubic-bezier(0.075, 0.80, 0.12, 1)`;
-  requestAnimationFrame(() => {
-    fairWheel.style.transform = `rotate(${preStopRotation}deg)`;
-  });
-  startFairWheelTicker();
-});
+  if (fairSpinAnimationFrame) cancelAnimationFrame(fairSpinAnimationFrame);
+  const startAngle = readFairWheelRotation();
+  const spinStart = performance.now();
+  const spinMs = spinDuration * 1000;
+  const easeOut = t => 1 - Math.pow(1 - t, 3);
 
-fairWheel.addEventListener('transitionend', e => {
-  if (e.propertyName !== 'transform' || !fairWheelSpinning) return;
+  // Rotate only the Three.js prize disc. The pointer, frame and stand stay still.
+  const animateSpin = now => {
+    if (!fairWheelRoot || !fairWheelSpinning) {
+      fairSpinAnimationFrame = 0;
+      return;
+    }
+    const t = Math.min(1, (now - spinStart) / spinMs);
+    const angle = startAngle + (preStopRotation - startAngle) * easeOut(t);
+    fairWheelRoot.rotation.z = -THREE.MathUtils.degToRad(angle);
+    if (t < 1) {
+      fairSpinAnimationFrame = requestAnimationFrame(animateSpin);
+      return;
+    }
 
-  if (fairWheelPhase === 'spinning') {
-    // Pha hai: dịch nhẹ ngược lại để kim nằm chính giữa lát tên được chọn.
     fairWheelPhase = 'settling';
-    fairWheel.style.transition = 'transform 760ms cubic-bezier(0.20, 0.72, 0.24, 1)';
-    fairWheel.style.transform = `rotate(${fairFinalRotation}deg)`;
-    return;
-  }
+    const settleStart = performance.now();
+    const settleMs = 760;
+    const settle = now2 => {
+      if (!fairWheelRoot || !fairWheelSpinning) {
+        fairSpinAnimationFrame = 0;
+        return;
+      }
+      const p = Math.min(1, (now2 - settleStart) / settleMs);
+      const smooth = 1 - Math.pow(1 - p, 3);
+      const finalAngle = preStopRotation + (fairFinalRotation - preStopRotation) * smooth;
+      fairWheelRoot.rotation.z = -THREE.MathUtils.degToRad(finalAngle);
+      if (p < 1) {
+        fairSpinAnimationFrame = requestAnimationFrame(settle);
+        return;
+      }
 
-  if (fairWheelPhase === 'settling') {
-    fairWheelPhase = 'done';
-    fairWheelSpinning = false;
-    fairWheelCompleted = true;
-    const selectedName = fairStudents[fairSelectedIndex];
-    launchFairWinnerCelebration();
-    fairWheelStatus.textContent = `🎉 Chúc mừng ${selectedName}! Bạn đã được vòng quay chọn.`;
-    fairSpinBtn.textContent = '✓ ĐÃ CHỌN XONG';
-    fairEnterBtn.classList.add('visible');
-    fairEnterBtn.disabled = false;
-    fairEnterBtn.focus({ preventScroll: true });
-  }
+      fairWheelRoot.rotation.z = -THREE.MathUtils.degToRad(fairFinalRotation);
+      fairSpinAnimationFrame = 0;
+      fairWheelPhase = 'done';
+      fairWheelSpinning = false;
+      fairWheelCompleted = true;
+      if (fairTickerFrame) cancelAnimationFrame(fairTickerFrame);
+      fairTickerFrame = 0;
+      const selectedName = fairStudents[fairSelectedIndex];
+      launchFairWinnerCelebration();
+      fairWheelStatus.textContent = `🎉 Chúc mừng ${selectedName}! Bạn đã được vòng quay chọn.`;
+      fairSpinBtn.textContent = '✓ ĐÃ CHỌN XONG';
+      fairEnterBtn.classList.add('visible');
+      fairEnterBtn.disabled = false;
+      fairEnterBtn.focus({ preventScroll: true });
+    };
+    fairSpinAnimationFrame = requestAnimationFrame(settle);
+  };
+
+  startFairWheelTicker();
+  fairSpinAnimationFrame = requestAnimationFrame(animateSpin);
 });
 fairEnterBtn.disabled = true;
 fairEnterBtn.addEventListener('click', () => {
