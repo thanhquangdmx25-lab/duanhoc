@@ -618,6 +618,7 @@ header h1{
 <div id="toast"></div>
 <div id="flash"></div>
 <script>window.__RACE_ONLY=true;window.__RACE_MODE="horse";</script>
+<script src="quiz-assets.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -642,52 +643,29 @@ window.__THREE_PBR_READY__ = true;
    - explain: lời giải thích hiện sau khi trả lời (không bắt buộc).
    - Thêm hoặc bớt câu hỏi thì số quả bóng trên màn hình tự thay đổi theo (nên để 4 đến 12 câu).
    ========================================================================== */
-const FILM_B64 = "";
+/* FILM_B64 nằm trong quiz-assets.js */
 const QUESTIONS = [
-  { q: "Ngày nào hằng năm là Ngày toàn dân phòng, chống ma túy?",
-    options: ["1/6", "20/11", "26/6"], correct: 2,
-    explain: "Ngày 26/6 cũng là Ngày quốc tế phòng, chống lạm dụng và buôn bán trái phép ma túy." },
-  { q: "Ma túy nguy hiểm nhất ở điểm nào?",
-    options: ["Giúp tỉnh táo, học giỏi hơn", "Gây nghiện, hủy hoại sức khỏe và nhân cách", "Giúp giải tỏa căng thẳng lâu dài"], correct: 1,
-    explain: "Ma túy tác động lên não bộ, gây nghiện và để lại hậu quả nặng nề cho sức khỏe, gia đình và xã hội." },
-  // ★ CÂU HỎI TÌNH HUỐNG THỰC TẾ (chiếu video rồi dừng hình, hỏi lần lượt từng nhân vật)
-  { q: "Tình huống thực tế: Phong bị nhóm thanh niên lạ rủ thử vape “tinh dầu thư giãn”",
-    title: "🎬 Tình huống thực tế",
-    story: "Phong bị nhóm thanh niên lạ mặt đưa điếu vape mùi trái cây và khích là “nhát”. Đúng lúc đó, Thiện đi tìm bạn…",
-    video: "",
-    embed: "film",   // chiếu phim hoạt hình “Cái bẫy sau tiếng cười” (nhúng sẵn ở FILM_B64). Muốn dùng video .mp4 thì xóa dòng này và điền link vào video
-    steps: [
-      { who: "Phong", q: "Nhóm lạ đưa vape “tinh dầu thư giãn” và chê Phong nhát. Phong nên làm gì?",
-        options: ["Thử một hơi cho khỏi bị chê nhát", "Từ chối dứt khoát, rời đi ngay đến nơi có thầy cô", "Nhận giúp họ một điếu cho đỡ mất lòng"], correct: 1,
-        explain: "Không thử, không nhận. Bị chê “nhát” không quan trọng bằng sức khỏe và tương lai của bạn; hãy rời đi đến nơi có thầy cô hoặc người lớn." },
-      { who: "Thiện", q: "Thấy Phong sắp hút, Thiện nên làm gì?",
-        options: ["Đứng nhìn vì sợ bị nhóm kia làm khó", "Đôi co, đánh nhau với nhóm người lạ", "Ngăn bạn lại, nói rõ nguy hiểm rồi cùng bạn chạy đến chỗ thầy cô và hô to cầu cứu"], correct: 2,
-        explain: "Hãy ngăn bạn, nói rõ nguy hiểm, không đôi co và nhanh chóng đến nơi có thầy cô, camera rồi báo người lớn. Vape “tinh dầu” không rõ nguồn gốc có thể bị pha ma túy tổng hợp." }
-    ] },
-  { q: "Cây nào dưới đây được dùng để chiết xuất thuốc phiện và hê-rô-in?",
-    options: ["Cây rau muống", "Cây hoa hướng dương", "Cây anh túc (cây thuốc phiện)"], correct: 2,
-    explain: "Cây anh túc bị cấm trồng. Nếu thấy có người trồng, hãy báo cho chính quyền hoặc công an." },
-  { q: "Dùng chung kim tiêm khi tiêm chích ma túy có thể lây bệnh nào?",
-    options: ["Cận thị", "HIV và viêm gan", "Sâu răng"], correct: 1,
-    explain: "Dùng chung kim tiêm là con đường lây HIV và viêm gan virus rất nguy hiểm." },
-  { q: "Người nghiện ma túy cần được đối xử và giúp đỡ như thế nào?",
-    options: ["Bỏ mặc, xa lánh họ", "Chỉ cần tự ý chí là đủ", "Cai nghiện, điều trị cùng sự động viên của gia đình và xã hội"], correct: 2,
-    explain: "Nghiện là bệnh cần được điều trị. Sự đồng hành của gia đình và cộng đồng giúp họ làm lại cuộc đời." },
   { q: "Hành vi nào dưới đây vi phạm pháp luật về ma túy?",
     options: ["Tham gia tuyên truyền phòng, chống ma túy", "Tàng trữ, vận chuyển, mua bán trái phép chất ma túy", "Báo tin về tội phạm ma túy cho công an"], correct: 1,
     explain: "Những hành vi này có thể bị xử lý hình sự. Sử dụng trái phép chất ma túy cũng là hành vi bị cấm." },
-  { q: "Một người lạ đưa bạn viên kẹo hoặc ly nước không rõ nguồn gốc. Bạn nên làm gì?",
-    options: ["Từ chối, không ăn uống đồ không rõ nguồn gốc", "Ăn thử cho lịch sự", "Mang về cho bạn bè dùng thử"], correct: 0,
-    explain: "Ma túy có thể bị trộn vào đồ ăn, thức uống. Đừng nhận đồ của người lạ." },
   { q: "Dấu hiệu nào có thể cho thấy một người đang dùng ma túy?",
     options: ["Tính tình thay đổi thất thường, sa sút học tập, hay xin tiền vô cớ", "Đi học đúng giờ, chăm chỉ", "Chơi thể thao đều đặn"], correct: 0,
     explain: "Nếu người thân có những dấu hiệu này, hãy trò chuyện, động viên và tìm sự giúp đỡ từ gia đình, nhà trường hoặc cơ sở y tế." },
-  { q: "Phát hiện có người buôn bán hoặc tổ chức dùng ma túy gần nơi ở, bạn nên làm gì?",
-    options: ["Làm ngơ cho yên chuyện", "Tự mình đối đầu với họ", "Báo cho công an hoặc chính quyền địa phương"], correct: 2,
-    explain: "Tố giác tội phạm ma túy là trách nhiệm của mỗi công dân. Đừng tự đối đầu vì rất nguy hiểm." },
   { q: "Cách nào giúp bạn tránh xa ma túy tốt nhất?",
     options: ["Thử cho biết rồi bỏ", "Chơi thể thao, học kỹ năng sống, kết bạn lành mạnh", "Tụ tập thâu đêm với người lạ"], correct: 1,
     explain: "Lối sống lành mạnh, biết nói KHÔNG và tìm người tin cậy khi gặp khó khăn sẽ giúp bạn tránh xa ma túy." },
+  { q: "Vì sao nói nghiện ma túy là bệnh cần được điều trị?",
+    options: ["Vì ma túy làm thay đổi hoạt động của não, người nghiện rất khó tự dừng lại", "Vì ai nghiện cũng cố tình làm hại gia đình", "Vì nghiện chỉ là tin đồn"], correct: 0,
+    explain: "Ma túy làm thay đổi não bộ nên người nghiện khó tự bỏ. Họ cần được điều trị và hỗ trợ từ gia đình, cơ sở y tế và cộng đồng." },
+  { q: "Trong buổi tiệc ngày Tết, có người lạ mời bạn “thuốc vui” để “quẩy cho tới bến”. Bạn nên làm gì?",
+    options: ["Nhận thử một viên vì sợ mất vui", "Từ chối, rời khỏi chỗ đó và báo ngay cho người thân hoặc công an", "Nhận rồi đưa cho bạn bè thử"], correct: 1,
+    explain: "“Thuốc vui” thường là ma túy tổng hợp. Hãy từ chối dứt khoát, rời đi và báo người lớn hoặc cơ quan chức năng." },
+  { q: "Muốn giúp người thân cai nghiện, bạn nên liên hệ với ai?",
+    options: ["Cơ sở y tế, trung tâm tư vấn, điều trị nghiện hoặc chính quyền địa phương", "Tự nhốt người thân ở nhà", "Cho dùng ít lại cho đỡ nghiện"], correct: 0,
+    explain: "Cai nghiện cần phương pháp khoa học và sự hỗ trợ chuyên môn. Đừng tự xử lý bằng cách nhốt hay ép buộc." },
+  { q: "Thấy bạn mình có dấu hiệu sa vào ma túy, bạn nên làm gì?",
+    options: ["Kể cho cả lớp để chê cười", "Động viên, lắng nghe và báo cho gia đình, thầy cô để cùng giúp đỡ", "Mặc kệ vì không phải chuyện của mình"], correct: 1,
+    explain: "Sự quan tâm đúng lúc có thể cứu một con người. Hãy động viên bạn, đừng chê trách và nhờ người lớn cùng giúp đỡ." },
 ];
 
 /* ==========================================================================
@@ -1600,15 +1578,17 @@ openQ(await chooseQuestion());
 // Bảng câu hỏi
 // ===== CÂU HỎI TÌNH HUỐNG: chiếu video (hoặc hoạt cảnh có sẵn) → dừng hình → hỏi từng nhân vật =====
 let scnStep = -1, scnOk = [], scnTimer = null;
-const SCN_NAMES = { narr: "Người kể", vinh: "Vinh", thao: "Thảo", chu: "Chú lạ mặt" };
-const SCN_COLORS = { narr: "#fbbf24", vinh: "#60a5fa", thao: "#f9a8d4", chu: "#fca5a5" };
+const SCN_NAMES = { narr: "Người kể", vinh: "Vinh", thao: "Thảo", chu: "Chú lạ mặt", Phong: "Phong", "Thiện": "Thiện" };
+const SCN_COLORS = { narr: "#fbbf24", vinh: "#60a5fa", thao: "#f9a8d4", chu: "#fca5a5", Phong: "#fdba74", "Thiện": "#5eead4" };
 /* ★ GIỌNG ĐỌC TỪNG NHÂN VẬT: dùng giọng tiếng Việt cài sẵn trên máy (Edge/Windows thường có "HoaiMy" nữ và "NamMinh" nam).
    gender: "f" nữ, "m" nam. pitch: cao độ (nhỏ là trầm), rate: tốc độ. name: gõ một phần tên giọng nếu muốn chọn cụ thể. */
 const SCN_VOICES = {
   narr: { gender: "f", pitch: 1.0, rate: 1.0, name: "" },
   vinh: { gender: "m", pitch: 1.05, rate: 1.0, name: "" },
   thao: { gender: "f", pitch: 1.3, rate: 1.05, name: "" },
-  chu:  { gender: "m", pitch: 0.5, rate: 0.9, name: "" }
+  chu:  { gender: "m", pitch: 0.5, rate: 0.9, name: "" },
+  Phong: { gender: "m", pitch: 1.2, rate: 0.97, name: "NamMinh" },     // học sinh nhút nhát: giọng nam trẻ, nhẹ và chậm hơn
+  "Thiện": { gender: "m", pitch: 1.4, rate: 1.05, name: "NamMinh" }    // học sinh nhanh nhẹn: giọng nam trẻ, cao và rõ hơn
 };
 function scnVoiceFor(key) {
   const all = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => /^vi/i.test(v.lang));
@@ -1618,7 +1598,7 @@ function scnVoiceFor(key) {
   const isF = v => /female|nữ|hoai|hoài|linh|lan\b|mai\b|thu\b|hương|huong/i.test(v.name);
   const pool = all.filter(v => (cfg.gender === "f") === isF(v));
   const list = pool.length ? pool : all;
-  const nth = { narr: 0, thao: 1, vinh: 0, chu: 1 }[key] || 0;
+  const nth = { narr: 0, thao: 1, vinh: 0, chu: 1, Phong: 0, "Thiện": 1 }[key] || 0;
   return list[nth % list.length];
 }
 function scnSpeak(ln) {
@@ -2823,7 +2803,7 @@ const Race3DEngine = (function () {
   // Rotate both +90 degrees around Y so their heads face the finish line (+X).
   // NOTE: duck.glb must stay at +Math.PI/2; -Math.PI/2 points it backwards.
   const HORSE_MODEL_YAW = Math.PI / 2;
-  const DUCK_MODEL_YAW = Math.PI / 2;
+  let DUCK_MODEL_YAW = Math.PI / 2; // duck.glb gốc quay đầu về +X khi xoay +90°; rubber_duck.glb của hội chợ thì ngược lại
   let clouds = [], pennants = [], animatedFans = [];
   let racers = [], obstacles = [], boosts = [], particles = [], confetti = [];
 
@@ -3545,7 +3525,7 @@ const Race3DEngine = (function () {
       const gltfLoader = new GLTFLoader();
       const textureLoader = new THREE.TextureLoader();
 
-      const loadFirstGLB = async (loader, urls) => { let err; for (const u of urls) { try { return await loader.loadAsync(u); } catch (e) { err = e; } } throw err; };
+      const loadFirstGLB = async (loader, urls) => { let err; for (const u of urls) { try { const r = await loader.loadAsync(u); r.__srcUrl = u; return r; } catch (e) { err = e; } } throw err; };
       const safeLoad = async (name, task) => {
         try { return await task(); }
         catch (error) {
@@ -3563,6 +3543,7 @@ const Race3DEngine = (function () {
 
       horseGltfAsset = horseResult;
       duckGltfAsset = duckResult;
+      if (duckResult && /rubber_duck/i.test(duckResult.__srcUrl || '')) DUCK_MODEL_YAW = -Math.PI / 2;
 
       if (hdrResult && renderer && scene) {
         try {
@@ -4869,38 +4850,30 @@ function chooseQuestion() {
 }
 function go() { return fire(); }
 
-// ===== BẢN TÁCH CHO HỘI CHỢ TẾT: chọn số rồi xem đua =====
+// ===== BẢN TÁCH CHO HỘI CHỢ TẾT: đua xong thì con vật về nhất chọn câu hỏi, trả lời để nhận meme =====
 if (window.__RACE_ONLY) {
-  const MODE = window.__RACE_MODE, ICON = MODE === 'duck' ? '🦆' : '🐎', NAME = MODE === 'duck' ? 'vịt' : 'ngựa', TITLE = MODE === 'duck' ? 'ĐUA VỊT' : 'ĐUA NGỰA';
   const st = document.createElement('style');
   st.textContent = `html,body{background:#12091a}#app{display:none!important}
-  #fairBet{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#4b0a14,#12091a);font-family:Arial,sans-serif;color:#fff3c4}
-  .fb-card{text-align:center;max-width:560px;padding:28px 32px;border:2px solid #ffd166;border-radius:18px;background:rgba(75,10,20,.9);box-shadow:0 10px 40px #000a}
-  .fb-card h2{margin:0 0 6px;font-size:26px;color:#ffd166;letter-spacing:1px}.fb-card p{margin:6px 0 14px}
-  .fb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:10px 0}
-  .fb-grid button,.fb-actions button{font:700 18px Arial,sans-serif;border:2px solid #ffd166;border-radius:12px;background:#1d1226;color:#ffd166;padding:12px 10px;cursor:pointer}
-  .fb-grid button b{display:block;font-size:28px}.fb-grid button:hover,.fb-actions button:hover{background:#b5172c;color:#fff}
-  .fb-actions{display:flex;gap:12px;justify-content:center;margin-top:12px}.fb-score{font-size:14px;opacity:.85}`;
+  #fairIntro{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#4b0a14,#12091a);font-family:Arial,sans-serif;color:#fff3c4}
+  #fairIntro .fc{text-align:center;max-width:540px;padding:28px 34px;border:2px solid #ffd166;border-radius:18px;background:rgba(75,10,20,.9);box-shadow:0 10px 40px #000a}
+  #fairIntro h2{margin:0 0 8px;font-size:28px;color:#ffd166}#fairIntro p{margin:8px 0 16px;line-height:1.5}
+  #fairIntro button{font:700 20px Arial,sans-serif;border:2px solid #ffd166;border-radius:12px;background:#b5172c;color:#fff;padding:12px 28px;cursor:pointer}#fairIntro button:hover{background:#e63946}`;
   document.head.appendChild(st);
-  const box = document.createElement('div'); box.id = 'fairBet'; document.body.appendChild(box);
-  let wins = 0, plays = 0;
-  function showPick() {
-    box.innerHTML = `<div class="fb-card"><h2>${ICON} ${TITLE} MAY MẮN</h2><p>Chọn số ${NAME} bạn tin sẽ về nhất!</p><div class="fb-grid">${[1, 2, 3, 4, 5, 6].map(n => `<button data-n="${n}">${ICON}<b>${n}</b></button>`).join('')}</div><p class="fb-score">Bạn thắng ${wins}/${plays} lượt</p></div>`;
-    box.style.display = 'flex'; box.querySelectorAll('button[data-n]').forEach(b => { b.onclick = () => run(+b.dataset.n); });
+  async function startRound() {
+    if (!results.some(r => r === null)) return;
+    locked = true; curB = results.findIndex(r => r === null);
+    const q = await chooseQuestion(); openQ(q);
   }
-  async function run(pick) {
-    box.style.display = 'none';
-    const cands = [0, 1, 2, 3, 4, 5].map(i => ({ qIndex: i, originalIndex: i, displayNum: i + 1, label: `${NAME[0].toUpperCase() + NAME.slice(1)} số ${i + 1}` }));
-    const w = await Race3DEngine.runRace(cands);
-    plays++; const won = (w + 1) === pick; if (won) wins++;
-    box.innerHTML = `<div class="fb-card"><h2>${won ? '🎉 BẠN THẮNG!' : '😅 CHƯA TRÚNG RỒI'}</h2><p>Bạn chọn số <b>${pick}</b>, ${NAME} số <b>${w + 1}</b> về nhất.${won ? ' Lộc đầu xuân đến rồi!' : ' Thử lại vận may nhé!'}</p><p class="fb-score">Bạn thắng ${wins}/${plays} lượt</p><div class="fb-actions"><button id="fbAgain">Chơi lại</button><button id="fbExit">Thoát</button></div></div>`;
-    box.style.display = 'flex'; document.getElementById('fbAgain').onclick = showPick; document.getElementById('fbExit').onclick = fairExit;
-  }
-  showPick();
+  const intro = document.createElement('div'); intro.id = 'fairIntro';
+  intro.innerHTML = `<div class="fc"><h2>🐎 ĐUA NGỰA – XẠ THỦ NÓI KHÔNG VỚI MA TÚY</h2><p>Ngựa nào về nhất sẽ chọn câu hỏi cho bạn. Trả lời đúng để ghi điểm, mỗi câu trả lời đều có meme!<br>Có 7 câu hỏi.</p><button id="fairGo">▶ Bắt đầu đua</button></div>`;
+  document.body.appendChild(intro);
+  document.getElementById('fairGo').onclick = () => { intro.style.display = 'none'; startRound(); };
+  $("next").addEventListener("click", () => { setTimeout(() => { if ($("final").hidden) startRound(); }, 350); });
+  $("again").addEventListener("click", () => { setTimeout(startRound, 350); });
 }
 
 </script>
-<script>window.ASSETS = {};</script>
+
 <script>
 // Module imports are deferred; check after they have had a chance to initialize.
 window.addEventListener("DOMContentLoaded", () => {
@@ -4918,7 +4891,6 @@ window.addEventListener("DOMContentLoaded", () => {
 <script>
 function fairExit(){ if (window.parent !== window) parent.postMessage({ fairClose: 1 }, '*'); else if (history.length > 1) history.back(); else window.close(); }
 document.getElementById('fairExit').addEventListener('click', fairExit);
-if (window.__RACE_ONLY) addEventListener('keydown', e => { if (e.key === 'Escape') fairExit(); });
 </script>
 </body>
 </html>
