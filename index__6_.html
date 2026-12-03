@@ -88,8 +88,8 @@
   .fair-wheel-pointer.tick { animation:fairPointerTick 105ms cubic-bezier(.18,.72,.28,1); }
   @keyframes fairPointerTick {
     0% { transform:translateX(-50%) rotate(0deg); }
-    27% { transform:translateX(-50%) rotate(-17deg); }
-    62% { transform:translateX(-50%) rotate(7deg); }
+    27% { transform:translateX(-50%) rotate(-9deg); }
+    62% { transform:translateX(-50%) rotate(3deg); }
     100% { transform:translateX(-50%) rotate(0deg); }
   }
   .fair-wheel-pointer::after {
@@ -2433,8 +2433,8 @@ function flickFairWheelPointer(angularSpeed) {
     if (typeof fairWheelPointer.animate === 'function') {
       fairWheelPointer.animate([
         { transform: 'translateX(-50%) rotate(0deg)' },
-        { transform: 'translateX(-50%) rotate(-17deg)', offset: 0.27 },
-        { transform: 'translateX(-50%) rotate(7deg)', offset: 0.62 },
+        { transform: 'translateX(-50%) rotate(-9deg)', offset: 0.27 },
+        { transform: 'translateX(-50%) rotate(3deg)', offset: 0.62 },
         { transform: 'translateX(-50%) rotate(0deg)' }
       ], { duration: 105, easing: 'cubic-bezier(.18,.72,.28,1)' });
     } else {
@@ -2605,9 +2605,9 @@ function finalizeFairWheelSpin() {
       : '<br>⚠️ Chưa nạp được ngân hàng 300 câu, game sẽ dùng câu hỏi mặc định.';
     fairWheelStatus.innerHTML = `🏆 <b>${fairSelectedStudent}</b> • Độ khó: <b>${fairSelectedDifficulty.label}</b>` + fairQuestionNote;
     fairSpinBtn.textContent = '✓ ĐÃ CHỌN ĐỘ KHÓ';
-    fairEnterBtn.classList.add('visible');
-    fairEnterBtn.disabled = false;
-    fairEnterBtn.focus({ preventScroll: true });
+    fairEnterBtn.classList.remove('visible');   // bỏ nút bấm: tự động vào hội chợ sau khi hiện kết quả
+    fairEnterBtn.style.display = 'none';
+    window.setTimeout(() => closeFairWelcomeAndEnter3D(), 1500);
   }
 }
 
@@ -2628,7 +2628,7 @@ fairSpinBtn.addEventListener('click', () => {
   const fullTurns = 7 + Math.floor(Math.random() * 3);
   fairFinalRotation = 360 * fullTurns + targetCorrection;
 
-  const gentleOvershoot = (fairWheelMode === 'student' ? 4.7 : 14.0) + Math.random() * 0.9;
+  const gentleOvershoot = (fairWheelMode === 'student' ? 2.5 : 7.0) + Math.random() * 0.5;
   const preStopRotation = fairFinalRotation + gentleOvershoot;
   const spinDuration = (fairWheelMode === 'student' ? 7.5 : 5.8) + Math.random() * 0.6;
 
@@ -2678,8 +2678,10 @@ function closeFairWelcomeAndEnter3D() {
   // Bật lại ngay vòng lặp render 3D đầy đủ GTAO + Bloom + MSAA + ánh sáng + đổ bóng.
   resumeFairRenderLoop();
 
+  fairWelcome.style.transition = 'none';
   fairWelcome.classList.add('leaving');
-  window.setTimeout(() => fairWelcome.remove(), 650);
+  fairWelcome.remove();
+  document.querySelectorAll('[id*="loading" i],[class*="loading" i]').forEach(el => el.remove());
 }
 
 fairEnterBtn.disabled = true;
@@ -2837,7 +2839,7 @@ function openGame(g) {
    3 QUẦY TƯỢNG TRƯNG (Nặn Tò He / Bốc Đũa / Vòng Quay May Mắn)
    - Bấm E ở quầy -> mở bảng câu hỏi lớp 8 (chủ đề HIV/AIDS & ma túy học đường).
    - Luật giống 3 gian hàng chính: 10 câu/lượt, mỗi câu đúng +10 điểm.
-   - Trả lời ĐÚNG -> hoạt ảnh kết quả đẹp + "+10 điểm"; SAI -> hoạt ảnh thất bại + "Thử lại (Retry)".
+   - Trả lời ĐÚNG -> hoạt ảnh kết quả đẹp + "+10 điểm"; SAI -> có thể thử lại hoặc sang câu tiếp theo.
    - Đủ 10/10 câu -> mở Bao Lì Xì Tết (theo điểm + độ khó) để kết thúc lượt.
    =================================================================== */
 const FAIR_MINI_POINTS = 10;
@@ -2848,28 +2850,28 @@ function fairMiniInjectStyles() {
   style.textContent = `
   .fairMiniRoot{position:absolute;inset:0;overflow:auto;display:grid;place-items:center;padding:16px;
     background:radial-gradient(circle at 50% 12%,rgba(255,183,77,.20),transparent 42%),linear-gradient(160deg,#180b22,#340a1c 55%,#12091a)}
-  .fmCard{width:100%;max-width:620px;background:#fdf6e6;color:#1d1450;border:4px solid #1d1450;border-radius:22px;
-    box-shadow:0 10px 0 #1d1450,0 0 44px rgba(255,180,50,.28);padding:20px;outline:0}
+  .fmCard{width:92%;max-width:820px;background:#fdf6e6;color:#1d1450;border:4px solid #1d1450;border-radius:22px;
+    box-shadow:0 10px 0 #1d1450,0 0 44px rgba(255,180,50,.28);padding:28px;outline:0}
   .fmTop{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:10px}
-  .fmBadge{background:#ff4fa3;color:#fff;border:3px solid #1d1450;border-radius:999px;padding:3px 14px;font-weight:800;font-size:.92rem}
-  .fmMeta{font-weight:700;font-size:.88rem;color:#5b3d8a}
-  .fmQ{font-size:1.32rem;line-height:1.35;margin:6px 0 14px}
-  .fmOpts{display:grid;gap:10px}
-  .fairMiniRoot .opt{display:flex;align-items:center;gap:12px;text-align:left;font:inherit;font-weight:700;font-size:1.02rem;
-    padding:9px 13px;border-radius:12px;border:3px solid #1d1450;background:#fff;color:#1d1450;box-shadow:0 4px 0 #1d1450;cursor:pointer}
+  .fmBadge{background:#ff4fa3;color:#fff;border:3px solid #1d1450;border-radius:999px;padding:4px 18px;font-weight:800;font-size:1.15rem}
+  .fmMeta{font-weight:700;font-size:1.1rem;color:#5b3d8a}
+  .fmQ{font-size:clamp(1.55rem,3vw,2.1rem);line-height:1.4;margin:8px 0 20px;font-weight:800}
+  .fmOpts{display:grid;gap:14px}
+  .fairMiniRoot .opt{display:flex;align-items:center;gap:12px;text-align:left;font:inherit;font-weight:700;font-size:clamp(1.2rem,2.4vw,1.55rem);line-height:1.35;
+    padding:15px 20px;border-radius:14px;border:3px solid #1d1450;background:#fff;color:#1d1450;box-shadow:0 4px 0 #1d1450;cursor:pointer}
   .fairMiniRoot .opt:hover:not(:disabled){background:#ffe9a8}
   .fairMiniRoot .opt:disabled{cursor:default}
   .fairMiniRoot .opt.right{background:#9dffc4}
   .fairMiniRoot .opt.wrong{background:#ff8a8a}
-  .fairMiniRoot .ltr{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#38bdf8;border:3px solid #1d1450;font-weight:800}
-  .fmTextarea{width:100%;box-sizing:border-box;padding:10px 12px;border:3px solid #1d1450;border-radius:12px;font:inherit;font-size:1rem;resize:vertical;background:#fff;color:#1d1450}
-  .fmVerdict{margin:12px 0 6px;font-size:1.28rem;font-weight:800}
+  .fairMiniRoot .ltr{flex:none;width:46px;height:46px;font-size:1.3rem;border-radius:50%;display:grid;place-items:center;background:#38bdf8;border:3px solid #1d1450;font-weight:800}
+  .fmTextarea{width:100%;box-sizing:border-box;padding:14px 16px;border:3px solid #1d1450;border-radius:12px;font:inherit;font-size:1.25rem;resize:vertical;background:#fff;color:#1d1450}
+  .fmVerdict{margin:14px 0 8px;font-size:clamp(1.5rem,2.8vw,2rem);font-weight:800}
   .fmVerdict.good{color:#0b8a5f}.fmVerdict.bad{color:#d4202f}
-  .fmAns{font-weight:700;font-size:.97rem;line-height:1.45;background:#fff6d8;border:2px dashed #e6a400;border-radius:12px;padding:10px 12px;margin-bottom:12px}
+  .fmAns{font-weight:700;font-size:1.25rem;line-height:1.5;background:#fff6d8;border:2px dashed #e6a400;border-radius:12px;padding:10px 12px;margin-bottom:12px}
   .fmAnim{display:grid;place-items:center;min-height:172px;margin:4px 0 2px}
-  .fmAnimCap{margin-top:8px;font-weight:800;font-size:1.05rem;color:#7a0d1c}
+  .fmAnimCap{margin-top:10px;font-weight:800;font-size:1.3rem;color:#7a0d1c}
   .fmBtns{display:flex;gap:10px;flex-wrap:wrap}
-  .fmNext,.fmRetry{flex:1 1 160px;font:inherit;font-weight:800;font-size:1.08rem;padding:11px;border-radius:12px;border:3px solid #1d1450;cursor:pointer}
+  .fmNext,.fmRetry{flex:1 1 200px;font:inherit;font-weight:800;font-size:1.4rem;padding:15px;border-radius:12px;border:3px solid #1d1450;cursor:pointer}
   .fmNext{background:#ff4fa3;color:#fff;box-shadow:0 5px 0 #1d1450}
   .fmRetry{background:#ffd23f;color:#1d1450;box-shadow:0 5px 0 #1d1450}
   .fmNext:active,.fmRetry:active{transform:translateY(3px);box-shadow:0 2px 0 #1d1450}
@@ -2989,6 +2991,7 @@ function openFairMiniGame(g, state, questions) {
   const N = list.length;
   const studentName = state.studentName || 'Khách Tham Quan';
   const diffLabel = state.difficultyLabel || 'TRUNG BÌNH';
+  const canSkipWrongQuestion = ['tohe', 'dua', 'wheel'].includes(g.stall);
   const results = new Array(N).fill(null);
   const attempts = new Array(N).fill(0);
   let curQ = 0;
@@ -3071,6 +3074,8 @@ function openFairMiniGame(g, state, questions) {
       } else {
         verdictEl.textContent = '✅ ĐÚNG! Chúc mừng em — +' + FAIR_MINI_POINTS + ' điểm';
       }
+    } else if (canRetry && canSkipWrongQuestion) {
+      verdictEl.textContent = '❌ SAI rồi! Em có thể thử lại hoặc chuyển sang câu tiếp theo.';
     } else if (canRetry) {
       verdictEl.textContent = '❌ SAI rồi! Em còn 1 lượt "Thử lại" — hãy làm lại lần 2.';
     } else {
@@ -3084,8 +3089,10 @@ function openFairMiniGame(g, state, questions) {
     }
     ansEl.textContent = (ok ? '' : (mcqAns ? mcqAns + ' • ' : '')) + (sampleAns ? 'Đáp án: ' + sampleAns + '. ' : '') + (Q.explanation || '');
     retryBtn.hidden = !canRetry;
-    nextBtn.hidden = canRetry;
-    nextBtn.textContent = (curQ >= N - 1) ? '🏮 Xem kết quả & Mở Lì Xì' : 'Tiếp tục';
+    nextBtn.hidden = canRetry && !canSkipWrongQuestion;
+    nextBtn.textContent = canRetry && canSkipWrongQuestion
+      ? (curQ >= N - 1 ? 'Bỏ qua & Xem kết quả' : 'Câu tiếp theo (bỏ qua)')
+      : (curQ >= N - 1 ? '🏮 Xem kết quả & Mở Lì Xì' : 'Tiếp tục');
     resultEl.hidden = false;
     paintHeader();
   }
@@ -3160,6 +3167,7 @@ function openFairMiniGame(g, state, questions) {
 
   retryBtn.onclick = () => { renderQuestion(); };
   nextBtn.onclick = () => {
+    if (results[curQ] === null) finalize(list[curQ], false);
     if (curQ < N - 1) { curQ += 1; renderQuestion(); }
     else showMiniLixi();
   };

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#15372f">
+  <title>Bốc Đũa May Mắn | Hội Chợ Tết</title>
+  <link rel="stylesheet" href="fair-stall-games.css">
+  <script>window.TET_MUSIC_POS='top:12px;right:128px';window.TET_MUSIC_STYLE='race';window.FAIR_STALL_CONFIG={stall:'dua',name:'Bốc Đũa May Mắn'};</script>
+</head>
+<body>
+  <div class="stall-shell stall-dua">
+    <button class="fair-exit" id="fairExit" type="button" aria-label="Thoát trò chơi">×</button>
+    <header class="stall-topbar">
+      <div class="stall-brand">
+        <div class="stall-brand-mark" aria-hidden="true">🥢</div>
+        <div><small>HỘI CHỢ XUÂN 2027</small><h1>Bốc Đũa May Mắn</h1></div>
+      </div>
+      <div class="stall-player-meta">
+        <span class="meta-pill">👤 <b id="playerName">Đang tải...</b></span>
+        <span class="meta-pill">Độ khó <b id="difficultyLabel">TRUNG BÌNH</b></span>
+        <span class="meta-pill">Điểm <b id="scoreValue">0</b></span>
+      </div>
+    </header>
+
+    <main class="stall-grid">
+      <section class="showcase">
+        <div>
+          <div class="showcase-kicker">Thử tài khéo léo đầu xuân</div>
+          <h2 class="showcase-title">Bốc một chiếc đũa, rinh một điều lành</h2>
+          <p class="showcase-copy">Mỗi câu trả lời đúng mở ra một chiếc đũa may mắn. Gom đủ kiến thức để nhận lộc đầu năm nhé!</p>
+        </div>
+        <div class="art-wrap" aria-label="Minh họa ống đũa may mắn">
+          <svg viewBox="0 0 520 360" role="img" aria-labelledby="duaArtTitle">
+            <title id="duaArtTitle">Ống đũa vàng đỏ với những chiếc đũa may mắn</title>
+            <defs>
+              <linearGradient id="duaCup" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6bd4b"/><stop offset=".48" stop-color="#a95722"/><stop offset="1" stop-color="#622b25"/></linearGradient>
+              <linearGradient id="duaGold" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fff0a9"/><stop offset=".45" stop-color="#ffc747"/><stop offset="1" stop-color="#cf791f"/></linearGradient>
+              <linearGradient id="duaRed" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff5b58"/><stop offset="1" stop-color="#a9132d"/></linearGradient>
+              <radialGradient id="duaHalo"><stop stop-color="#ffcf59" stop-opacity=".55"/><stop offset="1" stop-color="#ffcf59" stop-opacity="0"/></radialGradient>
+            </defs>
+            <ellipse cx="258" cy="317" rx="185" ry="25" fill="#07130f" opacity=".45"/>
+            <circle cx="260" cy="166" r="163" fill="url(#duaHalo)"/>
+            <path d="M172 95L205 265M209 61L224 258M252 74L249 260M296 51L276 260M338 83L301 260M371 111L323 267" stroke="#341923" stroke-opacity=".55" stroke-width="18" stroke-linecap="round"/>
+            <path d="M172 95L205 265" stroke="url(#duaGold)" stroke-width="12" stroke-linecap="round"/>
+            <path d="M209 61L224 258" stroke="url(#duaRed)" stroke-width="12" stroke-linecap="round"/>
+            <path class="art-stick-a" d="M252 74L249 260" stroke="url(#duaGold)" stroke-width="13" stroke-linecap="round"/>
+            <path d="M296 51L276 260" stroke="url(#duaRed)" stroke-width="13" stroke-linecap="round"/>
+            <path class="art-stick-b" d="M338 83L301 260" stroke="url(#duaGold)" stroke-width="13" stroke-linecap="round"/>
+            <path d="M371 111L323 267" stroke="url(#duaRed)" stroke-width="13" stroke-linecap="round"/>
+            <g fill="#ffe08a" stroke="#8e4b22" stroke-width="3">
+              <circle cx="169" cy="86" r="11"/><circle cx="206" cy="53" r="11"/><circle cx="251" cy="65" r="11"/>
+              <circle cx="298" cy="43" r="11"/><circle cx="342" cy="75" r="11"/><circle cx="377" cy="105" r="11"/>
+            </g>
+            <path d="M147 203 Q260 224 372 201 L344 291 Q260 325 175 291Z" fill="url(#duaCup)" stroke="#ffd166" stroke-width="5"/>
+            <ellipse cx="259" cy="205" rx="112" ry="25" fill="#edb744" stroke="#ffe39a" stroke-width="4"/>
+            <ellipse cx="259" cy="207" rx="93" ry="15" fill="#512b25" opacity=".8"/>
+            <path d="M176 230 Q260 250 342 230" fill="none" stroke="#ffe08a" stroke-opacity=".7" stroke-width="6"/>
+            <path d="M190 272 Q260 292 328 272" fill="none" stroke="#6d301f" stroke-width="4" opacity=".75"/>
+            <path d="M216 246l43 28 40-29" fill="none" stroke="#fff1bb" stroke-width="4" opacity=".82"/>
+            <text x="259" y="276" text-anchor="middle" fill="#fff1bb" font-size="19" font-weight="900">ĐẠI CÁT</text>
+            <g fill="#ffe08a">
+              <path d="M105 115l5 12 13 2-10 8 3 13-11-7-11 7 3-13-10-8 13-2Z"/>
+              <path d="M407 153l4 9 10 1-8 6 2 10-8-5-8 5 2-10-8-6 10-1Z"/>
+            </g>
+            <g fill="#ff6675"><circle cx="120" cy="190" r="5"/><circle cx="397" cy="224" r="5"/><circle cx="384" cy="93" r="4"/></g>
+          </svg>
+        </div>
+        <div class="art-caption"><span>🎋 Đũa may mắn · thẻ Đại Cát · lộc đầu xuân</span><strong>ĐẠI CÁT</strong></div>
+      </section>
+
+      <section class="quiz-panel" id="quizCard" aria-live="polite">
+        <div class="quiz-topline"><span class="quiz-label">Thử thách kiến thức</span><span class="combo-pill" id="comboValue">✨ Combo 0</span></div>
+        <div class="progress-row"><span id="questionNumber">CÂU 1 / 10</span><span id="progressCount">0/10 câu đã xử lý</span></div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <span class="question-type" id="questionType">ĐANG TẢI</span>
+        <h2 class="question-text" id="questionText">Đang chuẩn bị câu hỏi...</h2>
+        <div class="answer-area" id="answerArea"></div>
+        <div class="result-panel" id="resultPanel" hidden>
+          <h3 class="result-title" id="resultTitle"></h3>
+          <p class="result-copy" id="resultMessage"></p>
+          <p class="result-explain" id="answerText"></p>
+          <div class="question-actions">
+            <button class="action-btn action-retry" id="retryButton" type="button" hidden>🔁 Thử lại</button>
+            <button class="action-btn action-next" id="nextButton" type="button">Câu tiếp theo</button>
+          </div>
+        </div>
+        <p class="quiz-footnote">Trả lời đúng nhận 10 điểm. Sai có thể thử lại hoặc chuyển câu; câu bỏ qua không được tính điểm.</p>
+      </section>
+    </main>
+  </div>
+
+  <div class="lixi-overlay" id="lixiOverlay" hidden>
+    <section class="lixi-card" role="dialog" aria-modal="true" aria-labelledby="lixiTitle">
+      <h2 id="lixiTitle">🎉 Hoàn thành lượt chơi!</h2>
+      <p id="lixiSummary"></p>
+      <p class="master-title" id="lixiMaster" hidden>🏆 BẬC THẦY XUÂN AN TOÀN</p>
+      <div class="lixi-seal" aria-hidden="true"><b>福</b><span>LÌ XÌ TẾT</span></div>
+      <button class="lixi-open" id="lixiOpen" type="button">🧧 Mở bao lì xì</button>
+      <div id="lixiResult" hidden><div class="lixi-money" id="lixiMoney"></div><p>Chúc em một năm mới an khang, học tốt và nhiều niềm vui!</p></div>
+      <button class="lixi-end" id="lixiEnd" type="button" hidden>🏮 Kết thúc lượt</button>
+    </section>
+  </div>
+
+  <script src="tet-music.js"></script>
+  <script src="cau-hoi-300.js"></script>
+  <script src="fair-stall-game.js"></script>
+</body>
+</html>

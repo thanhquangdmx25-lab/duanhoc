@@ -58,6 +58,7 @@
         for (var j = 0; j < list.length; j++) REAL_MUSIC_LIST.push(list[j]);
         console.info('[TetMusic] Đã nạp ' + list.length + ' bài từ music/playlist.json.');
         if (playing && on) playIndex(fileIdx); // làm mới danh sách đang phát
+        else updateUI();                       // cập nhật dropdown chọn bài
       })
       .catch(function () { /* giữ REAL_MUSIC_LIST dự phòng */ });
   }
@@ -87,7 +88,7 @@
   // Web Audio API CHỈ dùng cho hiệu ứng (SFX), KHÔNG dùng cho nhạc nền.
   var ctx = null, fxBus = null, noiseBuf = null;
 
-  var ui = null, uiBtn = null, uiVol = null, uiPrev = null, uiNext = null, uiTitle = null, duckObservers = [];
+  var ui = null, uiBtn = null, uiVol = null, uiPicker = null, uiTrack = null, uiMenu = null, duckObservers = [];
 
   function loadPref() {
     try {
@@ -96,11 +97,12 @@
         var p = JSON.parse(raw);
         if (p && typeof p.on === 'boolean') { prefOn = p.on; on = p.on; }
         if (p && typeof p.vol === 'number') prefVol = clamp01(p.vol);
+        if (p && typeof p.idx === 'number' && p.idx >= 0) fileIdx = p.idx;
       }
     } catch (e) {}
   }
   function savePref() {
-    try { localStorage.setItem(LS_KEY, JSON.stringify({ on: prefOn, vol: prefVol == null ? null : prefVol })); } catch (e) {}
+    try { localStorage.setItem(LS_KEY, JSON.stringify({ on: prefOn, vol: prefVol == null ? null : prefVol, idx: fileIdx })); } catch (e) {}
   }
   function effVol() {
     var base = (prefVol == null ? 0.4 : prefVol);
@@ -144,15 +146,6 @@
 
   function currentSrc() {
     return REAL_MUSIC_LIST.length ? REAL_MUSIC_LIST[fileIdx % REAL_MUSIC_LIST.length] : '';
-  }
-
-  // Tên bài đang phát (bỏ tiền tố thư mục + phần mở rộng) để hiển thị trên thanh nhạc.
-  function trackTitle() {
-    var src = currentSrc();
-    if (!src) return 'Chưa có nhạc';
-    var name = src.split('/').pop().split('?')[0];
-    try { name = decodeURIComponent(name); } catch (e) {}
-    return name.replace(/\.[^.]+$/, '') || name;
   }
 
   // File lỗi: in tên lỗi ra Console rồi tự động chuyển bài tiếp theo.
@@ -221,17 +214,6 @@
     else { prefOn = true; on = true; start(); }
     savePref(); updateUI();
   }
-
-  // Chuyển bài trước / bài kế tiếp trên thanh nhạc.
-  function changeTrack(step) {
-    var len = REAL_MUSIC_LIST.length;
-    if (!len) return;
-    fileIdx = ((fileIdx + step) % len + len) % len;
-    if (on) playIndex(fileIdx);
-    else { playing = false; updateUI(); }
-  }
-  function nextTrack() { changeTrack(1); }
-  function prevTrack() { changeTrack(-1); }
   function setVolume(v) {
     prefVol = clamp01(v);
     if (audioEl) audioEl.volume = Math.min(1, effVol());
@@ -279,45 +261,101 @@
     check();
   }
 
-  // ===== Thanh điều khiển nhạc: ⏮ Trước | Tên bài | Bài kế ⏭ | Bật/Tắt + âm lượng =====
+  // Lấy tên bài gọn để hiển thị trong thanh/danh sách chọn nhạc.
+  function trackLabel(path) {
+    var s = String(path || '').split('/').pop().split('\\').pop();
+    s = s.replace(/\.[a-z0-9]+$/i, '');
+    return s.length > 24 ? s.slice(0, 23) + '…' : s;
+  }
+
+  // ===== Dropdown chọn bài (thanh hiện tên -> bấm xổ danh sách) =====
+  function currentTrackIndex() {
+    var n = REAL_MUSIC_LIST.length;
+    return n ? (((fileIdx % n) + n) % n) : -1;
+  }
+  function buildMenuItems() {
+    if (!uiMenu) return;
+    var list = REAL_MUSIC_LIST;
+    uiMenu.textContent = '';
+    for (var i = 0; i < list.length; i++) {
+      (function (idx) {
+        var it = document.createElement('button');
+        it.type = 'button';
+        it.textContent = trackLabel(list[idx]);
+        it.style.cssText = 'display:block;width:100%;text-align:left;cursor:pointer;border:0;border-radius:8px;padding:6px 9px;' +
+          'background:transparent;color:#ffe08a;font:700 12px Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+        it.addEventListener('click', function (e) {
+          e.preventDefault(); e.stopPropagation();
+          prefOn = true; on = true;            // chọn bài = bật nhạc
+          playIndex(idx);
+          savePref();
+          closeMenu();
+          updateUI();
+        });
+        uiMenu.appendChild(it);
+      })(i);
+    }
+    markCurrentItem();
+  }
+  function markCurrentItem() {
+    if (!uiMenu) return;
+    var cur = currentTrackIndex();
+    for (var k = 0; k < uiMenu.children.length; k++) {
+      uiMenu.children[k].style.background = (k === cur) ? 'rgba(255,209,102,.28)' : 'transparent';
+    }
+  }
+  function openMenu() {
+    if (!uiMenu || !REAL_MUSIC_LIST.length) return;
+    markCurrentItem();
+    uiMenu.style.display = 'block';
+  }
+  function closeMenu() { if (uiMenu) uiMenu.style.display = 'none'; }
+
+  // ===== Nút điều khiển 🔊 Nhạc: Bật/Tắt + Chọn bài + Thanh trượt =====
   function buildUI() {
     if (ui || !document.body) return;
     var pos = window.TET_MUSIC_POS || 'top:12px;right:12px';
-    var btnStyle = 'cursor:pointer;border:0;border-radius:999px;padding:3px 8px;background:rgba(255,209,102,.16);color:#ffe08a;font:700 12px Arial,sans-serif;white-space:nowrap';
     ui = document.createElement('div');
     ui.id = 'tetMusicBar';
     ui.style.cssText = 'position:fixed;z-index:100002;display:flex;align-items:center;gap:6px;padding:5px 9px;border-radius:999px;' +
       'border:1px solid rgba(255,209,102,.6);background:rgba(45,8,18,.88);color:#ffe08a;' +
       'font:700 12px Arial,sans-serif;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,.42);' + pos;
-    uiPrev = document.createElement('button');
-    uiPrev.type = 'button';
-    uiPrev.title = 'Bài trước';
-    uiPrev.textContent = '⏮';
-    uiPrev.style.cssText = btnStyle;
-    uiNext = document.createElement('button');
-    uiNext.type = 'button';
-    uiNext.title = 'Bài kế tiếp';
-    uiNext.textContent = '⏭';
-    uiNext.style.cssText = btnStyle;
-    uiTitle = document.createElement('span');
-    uiTitle.id = 'tetMusicTitle';
-    uiTitle.style.cssText = 'max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ffd166';
     uiBtn = document.createElement('button');
     uiBtn.type = 'button';
-    uiBtn.style.cssText = btnStyle;
+    uiBtn.style.cssText = 'cursor:pointer;border:0;border-radius:999px;padding:3px 8px;background:rgba(255,209,102,.16);color:#ffe08a;font:700 12px Arial,sans-serif;white-space:nowrap';
+    // Thanh hiện tên bài + popup danh sách bài để chọn.
+    uiPicker = document.createElement('div');
+    uiPicker.style.cssText = 'position:relative';
+    uiTrack = document.createElement('button');
+    uiTrack.type = 'button';
+    uiTrack.title = 'Bấm để chọn bài nhạc';
+    uiTrack.style.cssText = 'cursor:pointer;border:0;border-radius:999px;padding:3px 9px;background:rgba(255,209,102,.16);' +
+      'color:#ffe08a;font:700 12px Arial,sans-serif;max-width:172px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+    uiMenu = document.createElement('div');
+    uiMenu.style.cssText = 'position:absolute;top:calc(100% + 8px);right:0;min-width:190px;max-height:46vh;overflow:auto;' +
+      'padding:4px;display:none;z-index:100004;border-radius:12px;border:1px solid rgba(255,209,102,.6);' +
+      'background:rgba(45,8,18,.97);box-shadow:0 10px 26px rgba(0,0,0,.55);backdrop-filter:blur(8px)';
+    uiPicker.appendChild(uiTrack);
+    uiPicker.appendChild(uiMenu);
     uiVol = document.createElement('input');
     uiVol.type = 'range'; uiVol.min = '0'; uiVol.max = '1'; uiVol.step = '0.05';
     uiVol.title = 'Chỉnh âm lượng nhạc nền';
     uiVol.style.cssText = 'width:64px;cursor:pointer';
-    ui.appendChild(uiPrev); ui.appendChild(uiTitle); ui.appendChild(uiNext);
-    ui.appendChild(uiBtn); ui.appendChild(uiVol);
+    ui.appendChild(uiBtn); ui.appendChild(uiPicker); ui.appendChild(uiVol);
     document.body.appendChild(ui);
     ['pointerdown', 'mousedown', 'click', 'touchstart', 'keydown'].forEach(function (ev) {
       ui.addEventListener(ev, function (e) { e.stopPropagation(); });
     });
-    uiPrev.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); prevTrack(); uiPrev.blur(); });
-    uiNext.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); nextTrack(); uiNext.blur(); });
     uiBtn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); toggle(); uiBtn.blur(); });
+    uiTrack.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (uiMenu.style.display === 'block') closeMenu(); else openMenu();
+      uiTrack.blur();
+    });
+    // Bấm ra ngoài thì đóng danh sách bài.
+    document.addEventListener('pointerdown', function (e) {
+      if (uiMenu && uiMenu.style.display === 'block' && !uiPicker.contains(e.target)) closeMenu();
+    }, true);
     uiVol.addEventListener('input', function () { setVolume(uiVol.value); });
     uiVol.addEventListener('change', function () { uiVol.blur(); });
     updateUI();
@@ -326,9 +364,17 @@
     if (!ui) return;
     var onNow = on;
     if (uiBtn) uiBtn.textContent = onNow ? '🔊 Nhạc: Bật' : '🔇 Nhạc: Tắt';
-    if (uiTitle) {
-      uiTitle.textContent = trackTitle();
-      uiTitle.title = currentSrc() || '';
+    if (uiPicker) {
+      var list = REAL_MUSIC_LIST;
+      var has = list.length > 0;
+      uiPicker.style.display = has ? '' : 'none';
+      if (has) {
+        if (uiMenu.childElementCount !== list.length) buildMenuItems();
+        if (uiTrack) uiTrack.textContent = '🎵 ' + trackLabel(list[currentTrackIndex()]) + ' ▾';
+        markCurrentItem();
+      } else if (uiMenu) {
+        uiMenu.style.display = 'none';
+      }
     }
     if (uiVol && document.activeElement !== uiVol) uiVol.value = String(prefVol == null ? 0.4 : prefVol);
   }
@@ -352,8 +398,6 @@
     start: start,
     stop: stop,
     toggle: toggle,
-    next: nextTrack,
-    prev: prevTrack,
     setVolume: setVolume,
     duck: duck,
     unduck: unduck,

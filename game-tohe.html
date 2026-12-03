@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2c0c22">
+  <title>Nặn Tò He | Hội Chợ Tết</title>
+  <link rel="stylesheet" href="fair-stall-games.css">
+  <script>window.TET_MUSIC_POS='top:12px;right:128px';window.TET_MUSIC_STYLE='race';window.FAIR_STALL_CONFIG={stall:'tohe',name:'Nặn Tò He'};</script>
+</head>
+<body>
+  <div class="stall-shell stall-tohe">
+    <button class="fair-exit" id="fairExit" type="button" aria-label="Thoát trò chơi">×</button>
+    <header class="stall-topbar">
+      <div class="stall-brand">
+        <div class="stall-brand-mark" aria-hidden="true">✿</div>
+        <div><small>HỘI CHỢ XUÂN 2027</small><h1>Nặn Tò He</h1></div>
+      </div>
+      <div class="stall-player-meta">
+        <span class="meta-pill">👤 <b id="playerName">Đang tải...</b></span>
+        <span class="meta-pill">Độ khó <b id="difficultyLabel">TRUNG BÌNH</b></span>
+        <span class="meta-pill">Điểm <b id="scoreValue">0</b></span>
+      </div>
+    </header>
+
+    <main class="stall-grid">
+      <section class="showcase">
+        <div>
+          <div class="showcase-kicker">Góc nghệ nhân dân gian</div>
+          <h2 class="showcase-title">Nặn sắc xuân bằng đôi tay khéo léo</h2>
+          <p class="showcase-copy">Trả lời từng thử thách để mở hộp màu, nhào nặn nên một món tò he thật rực rỡ.</p>
+        </div>
+        <div class="art-wrap" aria-label="Minh họa nghệ nhân nặn tò he">
+          <svg viewBox="0 0 520 360" role="img" aria-labelledby="toheArtTitle">
+            <title id="toheArtTitle">Tò he hoa đào nhiều màu trên bàn nghệ nhân</title>
+            <defs>
+              <linearGradient id="toheBody" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff8fb4"/><stop offset="1" stop-color="#e73d72"/></linearGradient>
+              <linearGradient id="toheGold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe08a"/><stop offset="1" stop-color="#c87922"/></linearGradient>
+              <linearGradient id="toheBoard" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c78345"/><stop offset="1" stop-color="#704025"/></linearGradient>
+              <radialGradient id="toheGlow"><stop stop-color="#ffcc67" stop-opacity=".6"/><stop offset="1" stop-color="#ffcc67" stop-opacity="0"/></radialGradient>
+            </defs>
+            <ellipse cx="260" cy="312" rx="205" ry="28" fill="#080611" opacity=".38"/>
+            <circle cx="264" cy="166" r="155" fill="url(#toheGlow)"/>
+            <path d="M62 288 Q260 260 458 288 L430 326 Q260 348 90 326Z" fill="url(#toheBoard)" stroke="#ffd166" stroke-width="3"/>
+            <path d="M80 289 Q260 275 440 289" fill="none" stroke="#ffe3a0" stroke-opacity=".48" stroke-width="4"/>
+            <g opacity=".92">
+              <path d="M110 194 C80 142 91 95 133 68" fill="none" stroke="#ffd166" stroke-width="3"/>
+              <path d="M408 193 C439 145 427 96 390 69" fill="none" stroke="#ffd166" stroke-width="3"/>
+              <path d="M126 108 C95 93 96 61 124 54 C147 58 149 84 126 108Z" fill="#49bd80"/>
+              <path d="M394 111 C423 95 420 63 393 56 C369 61 370 88 394 111Z" fill="#49bd80"/>
+              <circle cx="113" cy="53" r="6" fill="#ffd166"/><circle cx="403" cy="56" r="6" fill="#ffd166"/>
+              <path d="M95 137l-8 13m337-15 8 13" stroke="#ff8fb4" stroke-width="5" stroke-linecap="round"/>
+            </g>
+            <g class="art-figure">
+              <path d="M255 284 C219 260 205 225 217 188 C228 155 250 143 272 150 C305 160 323 193 313 231 C307 254 287 274 255 284Z" fill="url(#toheBody)" stroke="#7c2149" stroke-width="5"/>
+              <path d="M255 284 C243 300 244 316 248 324" fill="none" stroke="#ffe08a" stroke-width="8" stroke-linecap="round"/>
+              <circle cx="268" cy="174" r="28" fill="#ffe08a" stroke="#7c2149" stroke-width="4"/>
+              <circle cx="258" cy="171" r="3.5" fill="#3a2030"/><circle cx="277" cy="171" r="3.5" fill="#3a2030"/>
+              <path d="M260 184q8 8 16 0" fill="none" stroke="#7c2149" stroke-width="3" stroke-linecap="round"/>
+              <path d="M250 147 Q239 125 253 111 Q265 127 266 148Z" fill="#49bd80" stroke="#34744d" stroke-width="3"/>
+              <path d="M286 153 Q302 134 316 145 Q305 161 289 166Z" fill="#49bd80" stroke="#34744d" stroke-width="3"/>
+              <path d="M224 202 Q197 197 190 217 Q209 229 229 218Z" fill="#54c887" stroke="#34744d" stroke-width="3"/>
+              <path d="M309 203 Q338 195 346 217 Q328 231 307 218Z" fill="#54c887" stroke="#34744d" stroke-width="3"/>
+              <g fill="#ffcf4e" stroke="#8d4a23" stroke-width="2">
+                <circle cx="234" cy="229" r="7"/><circle cx="287" cy="229" r="7"/><circle cx="261" cy="248" r="7"/>
+              </g>
+              <path d="M240 291q18 14 37 0" fill="none" stroke="#7c2149" stroke-width="4" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(155 258)">
+              <path d="M0 0h34l-4 34H4Z" fill="#f4c14d" stroke="#7d471d" stroke-width="3"/>
+              <path d="M5 9h24" stroke="#fff1bb" stroke-width="4"/>
+            </g>
+            <g transform="translate(345 258)">
+              <path d="M0 0h34l-4 34H4Z" fill="#57c989" stroke="#34744d" stroke-width="3"/>
+              <path d="M5 9h24" stroke="#d6ffe7" stroke-width="4"/>
+            </g>
+            <path d="M170 107l5 12 13 2-10 8 3 13-11-7-11 7 3-13-10-8 13-2Z" fill="#ffe08a"/>
+            <path d="M348 120l4 9 10 1-8 6 2 10-8-5-8 5 2-10-8-6 10-1Z" fill="#ff8fb4"/>
+          </svg>
+        </div>
+        <div class="art-caption"><span>🎨 Bột nếp · màu tự nhiên · bàn tay sáng tạo</span><strong>HỘI XUÂN</strong></div>
+      </section>
+
+      <section class="quiz-panel" id="quizCard" aria-live="polite">
+        <div class="quiz-topline"><span class="quiz-label">Thử thách kiến thức</span><span class="combo-pill" id="comboValue">✨ Combo 0</span></div>
+        <div class="progress-row"><span id="questionNumber">CÂU 1 / 10</span><span id="progressCount">0/10 câu đã xử lý</span></div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <span class="question-type" id="questionType">ĐANG TẢI</span>
+        <h2 class="question-text" id="questionText">Đang chuẩn bị câu hỏi...</h2>
+        <div class="answer-area" id="answerArea"></div>
+        <div class="result-panel" id="resultPanel" hidden>
+          <h3 class="result-title" id="resultTitle"></h3>
+          <p class="result-copy" id="resultMessage"></p>
+          <p class="result-explain" id="answerText"></p>
+          <div class="question-actions">
+            <button class="action-btn action-retry" id="retryButton" type="button" hidden>🔁 Thử lại</button>
+            <button class="action-btn action-next" id="nextButton" type="button">Câu tiếp theo</button>
+          </div>
+        </div>
+        <p class="quiz-footnote">Trả lời đúng nhận 10 điểm. Sai có thể thử lại hoặc chuyển câu; câu bỏ qua không được tính điểm.</p>
+      </section>
+    </main>
+  </div>
+
+  <div class="lixi-overlay" id="lixiOverlay" hidden>
+    <section class="lixi-card" role="dialog" aria-modal="true" aria-labelledby="lixiTitle">
+      <h2 id="lixiTitle">🎉 Hoàn thành lượt chơi!</h2>
+      <p id="lixiSummary"></p>
+      <p class="master-title" id="lixiMaster" hidden>🏆 BẬC THẦY XUÂN AN TOÀN</p>
+      <div class="lixi-seal" aria-hidden="true"><b>福</b><span>LÌ XÌ TẾT</span></div>
+      <button class="lixi-open" id="lixiOpen" type="button">🧧 Mở bao lì xì</button>
+      <div id="lixiResult" hidden><div class="lixi-money" id="lixiMoney"></div><p>Chúc em một năm mới an khang, học tốt và nhiều niềm vui!</p></div>
+      <button class="lixi-end" id="lixiEnd" type="button" hidden>🏮 Kết thúc lượt</button>
+    </section>
+  </div>
+
+  <script src="tet-music.js"></script>
+  <script src="cau-hoi-300.js"></script>
+  <script src="fair-stall-game.js"></script>
+</body>
+</html>

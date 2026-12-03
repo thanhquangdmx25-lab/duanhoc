@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#24113b">
+  <title>Vòng Quay May Mắn | Hội Chợ Tết</title>
+  <link rel="stylesheet" href="fair-stall-games.css">
+  <script>window.TET_MUSIC_POS='top:12px;right:128px';window.TET_MUSIC_STYLE='race';window.FAIR_STALL_CONFIG={stall:'wheel',name:'Vòng Quay May Mắn'};</script>
+</head>
+<body>
+  <div class="stall-shell stall-wheel">
+    <button class="fair-exit" id="fairExit" type="button" aria-label="Thoát trò chơi">×</button>
+    <header class="stall-topbar">
+      <div class="stall-brand">
+        <div class="stall-brand-mark" aria-hidden="true">✦</div>
+        <div><small>HỘI CHỢ XUÂN 2027</small><h1>Vòng Quay May Mắn</h1></div>
+      </div>
+      <div class="stall-player-meta">
+        <span class="meta-pill">👤 <b id="playerName">Đang tải...</b></span>
+        <span class="meta-pill">Độ khó <b id="difficultyLabel">TRUNG BÌNH</b></span>
+        <span class="meta-pill">Điểm <b id="scoreValue">0</b></span>
+      </div>
+    </header>
+
+    <main class="stall-grid">
+      <section class="showcase">
+        <div>
+          <div class="showcase-kicker">Vận may gọi tên em</div>
+          <h2 class="showcase-title">Quay kiến thức, đón lộc đầu năm</h2>
+          <p class="showcase-copy">Mỗi câu hỏi là một vòng quay mới. Trả lời thật chắc để kim dừng ở ô quà rực rỡ nhé!</p>
+        </div>
+        <div class="art-wrap" aria-label="Minh họa vòng quay may mắn nhiều màu">
+          <svg viewBox="0 0 520 360" role="img" aria-labelledby="wheelArtTitle">
+            <title id="wheelArtTitle">Vòng quay may mắn Tết với các ô quà nhiều màu</title>
+            <defs>
+              <linearGradient id="wheelRim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0a0"/><stop offset=".48" stop-color="#e9a62f"/><stop offset="1" stop-color="#9c531c"/></linearGradient>
+              <radialGradient id="wheelHub"><stop stop-color="#fff7c8"/><stop offset=".6" stop-color="#f5be48"/><stop offset="1" stop-color="#bc6b20"/></radialGradient>
+              <radialGradient id="wheelHalo"><stop stop-color="#b98aff" stop-opacity=".52"/><stop offset="1" stop-color="#b98aff" stop-opacity="0"/></radialGradient>
+            </defs>
+            <ellipse cx="260" cy="321" rx="166" ry="22" fill="#080611" opacity=".42"/>
+            <circle cx="260" cy="180" r="174" fill="url(#wheelHalo)"/>
+            <path d="M260 18L282 60L260 78L238 60Z" fill="#ff586b" stroke="#ffe08a" stroke-width="4"/>
+            <path d="M260 47L270 68L260 78L250 68Z" fill="#ffe08a"/>
+            <g class="art-disc">
+              <circle cx="260" cy="180" r="151" fill="url(#wheelRim)" stroke="#ffe08a" stroke-width="4"/>
+              <circle cx="260" cy="180" r="137" fill="#39173b" stroke="#6e3d56" stroke-width="4"/>
+              <path d="M260 180L260 45A135 135 0 0 1 355.5 84.5Z" fill="#f14a78" stroke="#fff0c5" stroke-width="3"/>
+              <path d="M260 180L355.5 84.5A135 135 0 0 1 395 180Z" fill="#ffb936" stroke="#fff0c5" stroke-width="3"/>
+              <path d="M260 180L395 180A135 135 0 0 1 355.5 275.5Z" fill="#29bd91" stroke="#fff0c5" stroke-width="3"/>
+              <path d="M260 180L355.5 275.5A135 135 0 0 1 260 315Z" fill="#49a7ed" stroke="#fff0c5" stroke-width="3"/>
+              <path d="M260 180L260 315A135 135 0 0 1 164.5 275.5Z" fill="#9c69ef" stroke="#fff0c5" stroke-width="3"/>
+              <path d="M260 180L164.5 275.5A135 135 0 0 1 125 180Z" fill="#ff7752" stroke="#fff0c5" stroke-width="3"/>
+              <path d="M260 180L125 180A135 135 0 0 1 164.5 84.5Z" fill="#f5d34e" stroke="#fff0c5" stroke-width="3"/>
+              <path d="M260 180L164.5 84.5A135 135 0 0 1 260 45Z" fill="#34aa83" stroke="#fff0c5" stroke-width="3"/>
+              <g fill="#fff6dc" font-family="Segoe UI,Arial,sans-serif" font-weight="900" text-anchor="middle">
+                <text x="305" y="91" font-size="17" transform="rotate(22 305 91)">QUÀ</text>
+                <text x="350" y="145" font-size="15" transform="rotate(68 350 145)">LỘC</text>
+                <text x="351" y="223" font-size="15" transform="rotate(112 351 223)">MAY</text>
+                <text x="305" y="278" font-size="15" transform="rotate(158 305 278)">VUI</text>
+                <text x="215" y="278" font-size="15" transform="rotate(202 215 278)">XUÂN</text>
+                <text x="169" y="219" font-size="15" transform="rotate(248 169 219)">LỘC</text>
+                <text x="169" y="144" font-size="15" transform="rotate(292 169 144)">QUÀ</text>
+                <text x="215" y="91" font-size="15" transform="rotate(338 215 91)">MAY</text>
+              </g>
+              <circle cx="260" cy="180" r="137" fill="none" stroke="#fff6d5" stroke-opacity=".72" stroke-width="3"/>
+            </g>
+            <g class="art-light" fill="#fff2ba" stroke="#b16c26" stroke-width="2">
+              <circle cx="260" cy="29" r="6"/><circle cx="367" cy="73" r="6"/><circle cx="411" cy="180" r="6"/>
+              <circle cx="367" cy="287" r="6"/><circle cx="260" cy="331" r="6"/><circle cx="153" cy="287" r="6"/>
+              <circle cx="109" cy="180" r="6"/><circle cx="153" cy="73" r="6"/>
+            </g>
+            <circle cx="260" cy="180" r="39" fill="url(#wheelHub)" stroke="#fff0bc" stroke-width="5"/>
+            <circle cx="260" cy="180" r="27" fill="none" stroke="#b46a24" stroke-opacity=".6" stroke-width="2"/>
+            <text x="260" y="187" text-anchor="middle" fill="#761b33" font-size="20" font-weight="1000">TẾT</text>
+            <g fill="#ffe08a">
+              <path d="M83 116l5 12 13 2-10 8 3 13-11-7-11 7 3-13-10-8 13-2Z"/>
+              <path d="M429 128l4 9 10 1-8 6 2 10-8-5-8 5 2-10-8-6 10-1Z"/>
+            </g>
+          </svg>
+        </div>
+        <div class="art-caption"><span>🎁 Ô quà · ô lộc · ô may mắn</span><strong>VẠN SỰ NHƯ Ý</strong></div>
+      </section>
+
+      <section class="quiz-panel" id="quizCard" aria-live="polite">
+        <div class="quiz-topline"><span class="quiz-label">Thử thách kiến thức</span><span class="combo-pill" id="comboValue">✨ Combo 0</span></div>
+        <div class="progress-row"><span id="questionNumber">CÂU 1 / 10</span><span id="progressCount">0/10 câu đã xử lý</span></div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <span class="question-type" id="questionType">ĐANG TẢI</span>
+        <h2 class="question-text" id="questionText">Đang chuẩn bị câu hỏi...</h2>
+        <div class="answer-area" id="answerArea"></div>
+        <div class="result-panel" id="resultPanel" hidden>
+          <h3 class="result-title" id="resultTitle"></h3>
+          <p class="result-copy" id="resultMessage"></p>
+          <p class="result-explain" id="answerText"></p>
+          <div class="question-actions">
+            <button class="action-btn action-retry" id="retryButton" type="button" hidden>🔁 Thử lại</button>
+            <button class="action-btn action-next" id="nextButton" type="button">Câu tiếp theo</button>
+          </div>
+        </div>
+        <p class="quiz-footnote">Trả lời đúng nhận 10 điểm. Sai có thể thử lại hoặc chuyển câu; câu bỏ qua không được tính điểm.</p>
+      </section>
+    </main>
+  </div>
+
+  <div class="lixi-overlay" id="lixiOverlay" hidden>
+    <section class="lixi-card" role="dialog" aria-modal="true" aria-labelledby="lixiTitle">
+      <h2 id="lixiTitle">🎉 Hoàn thành lượt chơi!</h2>
+      <p id="lixiSummary"></p>
+      <p class="master-title" id="lixiMaster" hidden>🏆 BẬC THẦY XUÂN AN TOÀN</p>
+      <div class="lixi-seal" aria-hidden="true"><b>福</b><span>LÌ XÌ TẾT</span></div>
+      <button class="lixi-open" id="lixiOpen" type="button">🧧 Mở bao lì xì</button>
+      <div id="lixiResult" hidden><div class="lixi-money" id="lixiMoney"></div><p>Chúc em một năm mới an khang, học tốt và nhiều niềm vui!</p></div>
+      <button class="lixi-end" id="lixiEnd" type="button" hidden>🏮 Kết thúc lượt</button>
+    </section>
+  </div>
+
+  <script src="tet-music.js"></script>
+  <script src="cau-hoi-300.js"></script>
+  <script src="fair-stall-game.js"></script>
+</body>
+</html>
