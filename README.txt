@@ -1,16 +1,20 @@
-HOI CHO TET 3D – BAN THAY NEN GACH POLY HAVEN 8K
+GOI CAP NHAT CHU QUAY - HOI CHO TET 3D
 
-CAI DAT
-1. Sao luu index.html hien tai trong thu muc du an.
-2. Giai nen goi nay vao dung thu muc goc cua du an (noi co index.html va run-localhost.bat).
-3. Cho phep ghi de index.html bang ban moi.
-4. Giu nguyen thu muc red_brick_pavers_8k.blend ben canh index.html; khong doi ten thu muc hoac cac file trong textures.
-5. Chay du an bang run-localhost.bat nhu truoc (khong mo truc tiep bang file://).
+Noi dung:
+- index.html: ban HTML moi, giu bo nen gach WebP toi uu.
+- glb/chuquaduavit.glb: model chu quay Dua Vit moi.
+- glb/chuquanbansung.glb: model chu Truong Ban Bong moi.
+- red_brick_pavers_fast/: 3 texture WebP toi uu da dung trong ban truoc.
 
-VAT LIEU
-- Diffuse JPG 8K: mau gach.
-- Displacement PNG 16-bit 8K: do cao be mat, duoc dung lam bumpMap de tranh thay doi hinh hoc va giu canh on dinh.
-- Normal OpenEXR 8K: chi tiet huong phap tuyen.
-- Roughness PNG 8K: chuyen tu EXR goc sang PNG grayscale 8-bit; trinh duyet mo rong gia tri xam dong deu qua kenh xanh khi nap texture.
+CACH CAP NHAT GITHUB PAGES:
+1. Sao luu index.html cu.
+2. Giai nen goi nay vao dung thu muc goc du an, chon gop/merge thu muc va ghi de index.html.
+3. Chep de 2 file GLB vao thu muc glb hien co. KHONG xoa cac file GLB khac trong thu muc glb.
+4. Giu thu muc red_brick_pavers_fast ngang cap voi index.html.
+5. Day cac thay doi len GitHub Pages va tai lai trang bang Ctrl + F5.
 
-Neu GPU khong ho tro texture 8192, trang se giu nen gach Canvas du phong. Texture PBR chi duoc ap dung neu nap thanh cong.
+Ghi chu ky thuat:
+- Hai GLB moi co san cac animation idle, walk, run, wave va jump.
+- Chu quay dung idle khi cho khach; khi khach den gan se chuyen muot sang animation wave, sau do tro ve idle.
+- Chieu cao dat trong canh la 1.82 m; vi tri van o phia sau mat ban va quay mat ra loi di.
+- Goi nay CHI thay 2 model chu quay da cung cap; cac GLB khac cua du an phai duoc giu nguyen.
