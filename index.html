@@ -1991,7 +1991,7 @@ setCamMode(0);
 // ===== VÒNG QUAY MAY MẮN TRƯỚC KHI VÀO HỘI =====
 const fairWelcome = document.getElementById('fair-welcome');
 const fairWheel = document.getElementById('fair-wheel');
-const fairWheelCtx = fairWheel.getContext('2d');
+
 const fairSpinBtn = document.getElementById('fair-spin-btn');
 const fairEnterBtn = document.getElementById('fair-enter-btn');
 const fairWheelStatus = document.getElementById('fair-wheel-status');
@@ -2064,32 +2064,50 @@ const fairWheelLabels = fairStudents.map((fullName, index) => {
     : { familyName: '', givenName };
 });
 
-function drawFairWheel() {
-  const ctx = fairWheelCtx, size = fairWheel.width, cx = size / 2, cy = size / 2;
-  const radius = size * 0.465;
+// ===== VÒNG QUAY 3D THẬT: ĐĨA DÀY, VÀNH KIM LOẠI, 64 LED =====
+let fairWheelRenderer = null;
+let fairWheelScene = null;
+let fairWheelCamera = null;
+let fairWheelLedMesh = null;
+let fairWheelAnimationFrame = 0;
+const fairWheel3DResources = { geometries: [], materials: [], textures: [] };
+
+function trackFairWheelResource(resource, type) {
+  fairWheel3DResources[type].push(resource);
+  return resource;
+}
+
+function createFairWheelFaceTexture() {
+  const size = 2048;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const center = size / 2;
+  const radius = size * 0.485;
+  const arc = TAU / fairStudents.length;
+
   ctx.clearRect(0, 0, size, size);
 
-  // Viền kim loại vàng.
-  ctx.beginPath(); ctx.arc(cx, cy, radius + 15, 0, Math.PI * 2);
-  ctx.fillStyle = '#e6b64f'; ctx.fill();
-  ctx.beginPath(); ctx.arc(cx, cy, radius + 7, 0, Math.PI * 2);
-  ctx.fillStyle = '#6d271e'; ctx.fill();
-
   for (let i = 0; i < fairStudents.length; i++) {
-    const mid = -Math.PI / 2 + i * fairWheelStep;
-    const start = mid - fairWheelStep / 2;
-    const end = start + fairWheelStep;
+    const mid = -Math.PI / 2 + i * arc;
+    const start = mid - arc / 2;
+    const end = start + arc;
 
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, radius, start, end); ctx.closePath();
-    ctx.fillStyle = fairWheelColors[i % fairWheelColors.length]; ctx.fill();
-    ctx.lineWidth = 2.2; ctx.strokeStyle = '#ffe6a0'; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(center, center);
+    ctx.arc(center, center, radius, start, end, false);
+    ctx.closePath();
+    ctx.fillStyle = fairWheelColors[i % fairWheelColors.length];
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#ffe9ae';
+    ctx.stroke();
 
-    // Chữ chạy theo tiếp tuyến của lát. Lật nửa dưới/nửa trái để chữ luôn xuôi ở trạng thái nghỉ.
+    // Keep the exact same abbreviated labels and readability rules as the 2D wheel.
     const label = fairWheelLabels[i];
-    // Đưa chữ gần vành ngoài hơn để tăng bề rộng cung dành cho tên.
     const labelRadius = radius * 0.855;
-    const tx = cx + Math.cos(mid) * labelRadius;
-    const ty = cy + Math.sin(mid) * labelRadius;
+    const tx = center + Math.cos(mid) * labelRadius;
+    const ty = center + Math.sin(mid) * labelRadius;
     let textAngle = mid + Math.PI / 2;
     if (Math.cos(mid) < -0.0001 || Math.sin(mid) > 0) textAngle += Math.PI;
 
@@ -2099,48 +2117,317 @@ function drawFairWheel() {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = 4.0;
+    ctx.lineWidth = 15;
     ctx.strokeStyle = 'rgba(48, 12, 22, .94)';
     ctx.fillStyle = '#fffdf2';
-    ctx.shadowColor = 'rgba(0,0,0,.26)';
-    ctx.shadowBlur = 2.5;
+    ctx.shadowColor = 'rgba(0,0,0,.30)';
+    ctx.shadowBlur = 9;
 
-    // Co chữ vừa cung của từng ô, ưu tiên cỡ chữ lớn nhất có thể đọc rõ.
-    const maxLabelWidth = fairWheelStep * labelRadius * 0.86;
-    const fittedFont = (text, baseSize, minSize) => {
-      ctx.font = `900 ${baseSize}px Segoe UI, Arial, sans-serif`;
+    const maxLabelWidth = arc * labelRadius * 0.86;
+    const fit = (text, base, min) => {
+      ctx.font = `900 ${base}px "Segoe UI", Arial, sans-serif`;
       const measured = Math.max(1, ctx.measureText(text).width);
-      return Math.max(minSize, Math.min(baseSize, baseSize * maxLabelWidth / measured));
+      return Math.max(min, Math.min(base, base * maxLabelWidth / measured));
     };
 
     if (label.familyName) {
-      // Chỉ ba nhóm tên trùng mới thêm họ để phân biệt.
-      const familySize = fittedFont(label.familyName, 14.5, 11.5);
-      ctx.font = `800 ${familySize}px Segoe UI, Arial, sans-serif`;
-      ctx.strokeText(label.familyName, 0, -7.2);
-      ctx.fillText(label.familyName, 0, -7.2);
-      const givenSize = fittedFont(label.givenName, 16.5, 12.5);
-      ctx.font = `1000 ${givenSize}px Segoe UI, Arial, sans-serif`;
-      ctx.strokeText(label.givenName, 0, 7.2);
-      ctx.fillText(label.givenName, 0, 7.2);
+      const familySize = fit(label.familyName, 59, 46);
+      ctx.font = `850 ${familySize}px "Segoe UI", Arial, sans-serif`;
+      ctx.strokeText(label.familyName, 0, -29);
+      ctx.fillText(label.familyName, 0, -29);
+      const givenSize = fit(label.givenName, 68, 49);
+      ctx.font = `1000 ${givenSize}px "Segoe UI", Arial, sans-serif`;
+      ctx.strokeText(label.givenName, 0, 31);
+      ctx.fillText(label.givenName, 0, 31);
     } else {
-      const givenSize = fittedFont(label.givenName, 17, 13.2);
-      ctx.font = `1000 ${givenSize}px Segoe UI, Arial, sans-serif`;
+      const givenSize = fit(label.givenName, 70, 51);
+      ctx.font = `1000 ${givenSize}px "Segoe UI", Arial, sans-serif`;
       ctx.strokeText(label.givenName, 0, 0);
       ctx.fillText(label.givenName, 0, 0);
     }
     ctx.restore();
 
-    // Chấm vàng phân tách từng lát.
     ctx.beginPath();
-    ctx.arc(cx + Math.cos(mid) * (radius - 5), cy + Math.sin(mid) * (radius - 5), 3.2, 0, Math.PI * 2);
-    ctx.fillStyle = '#fff0ad'; ctx.fill();
+    ctx.arc(
+      center + Math.cos(mid) * (radius - 14),
+      center + Math.sin(mid) * (radius - 14),
+      12, 0, Math.PI * 2
+    );
+    ctx.fillStyle = '#fff0ad';
+    ctx.fill();
   }
 
-  ctx.beginPath(); ctx.arc(cx, cy, radius + 14, 0, Math.PI * 2);
-  ctx.lineWidth = 7; ctx.strokeStyle = '#fff0b3'; ctx.stroke();
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  return trackFairWheelResource(texture, 'textures');
 }
-drawFairWheel();
+
+function createFairWheel3D() {
+  if (!fairWheel || !fairWheel.isConnected) return;
+
+  const wheelRadius = 4.18;
+  const wheelDepth = 0.48;
+
+  fairWheelRenderer = new THREE.WebGLRenderer({
+    canvas: fairWheel,
+    alpha: true,
+    antialias: true,
+    powerPreference: 'high-performance',
+    preserveDrawingBuffer: false
+  });
+  fairWheelRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.25));
+  fairWheelRenderer.setSize(1024, 1024, false);
+  fairWheelRenderer.outputColorSpace = THREE.SRGBColorSpace;
+  fairWheelRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+  fairWheelRenderer.toneMappingExposure = 1.16;
+  fairWheelRenderer.setClearColor(0x000000, 0);
+  fairWheelRenderer.shadowMap.enabled = true;
+  fairWheelRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  fairWheelScene = new THREE.Scene();
+  fairWheelCamera = new THREE.PerspectiveCamera(33, 1, 0.1, 60);
+  fairWheelCamera.position.set(0, -0.62, 14.7);
+  fairWheelCamera.lookAt(0, 0, 0);
+
+  fairWheelScene.add(new THREE.HemisphereLight(0xfff1c7, 0x32151d, 1.45));
+  const key = new THREE.DirectionalLight(0xffefc5, 3.3);
+  key.position.set(-4.8, 6.4, 9);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.bias = -0.00018;
+  fairWheelScene.add(key);
+
+  const fill = new THREE.DirectionalLight(0x8aaaff, 0.72);
+  fill.position.set(5.5, -4, 5);
+  fairWheelScene.add(fill);
+
+  const warm = new THREE.PointLight(0xffad42, 42, 18, 1.8);
+  warm.position.set(-3.6, 2.8, 4.8);
+  fairWheelScene.add(warm);
+  const cool = new THREE.PointLight(0xffe9b3, 18, 15, 1.8);
+  cool.position.set(4.2, 3.6, 3.8);
+  fairWheelScene.add(cool);
+
+  const wheelRoot = new THREE.Group();
+  wheelRoot.rotation.x = -0.035;
+  fairWheelScene.add(wheelRoot);
+
+  const sideMaterial = trackFairWheelResource(new THREE.MeshPhysicalMaterial({
+    color: 0xb77a22,
+    metalness: 0.88,
+    roughness: 0.22,
+    clearcoat: 0.8,
+    clearcoatRoughness: 0.16
+  }), 'materials');
+
+  const bodyGeometry = trackFairWheelResource(
+    new THREE.CylinderGeometry(wheelRadius, wheelRadius, wheelDepth, 160, 1, false),
+    'geometries'
+  );
+  bodyGeometry.rotateX(Math.PI / 2);
+  const body = new THREE.Mesh(bodyGeometry, [sideMaterial, sideMaterial, sideMaterial]);
+  body.castShadow = true;
+  body.receiveShadow = true;
+  wheelRoot.add(body);
+
+  const faceTexture = createFairWheelFaceTexture();
+  const faceMaterial = trackFairWheelResource(new THREE.MeshPhysicalMaterial({
+    map: faceTexture,
+    roughness: 0.46,
+    metalness: 0.08,
+    clearcoat: 0.42,
+    clearcoatRoughness: 0.22
+  }), 'materials');
+
+  const faceGeometry = trackFairWheelResource(
+    new THREE.CircleGeometry(wheelRadius - 0.055, 160),
+    'geometries'
+  );
+  const face = new THREE.Mesh(faceGeometry, faceMaterial);
+  face.position.z = wheelDepth / 2 + 0.008;
+  face.receiveShadow = true;
+  wheelRoot.add(face);
+
+  const goldMaterial = trackFairWheelResource(new THREE.MeshPhysicalMaterial({
+    color: 0xf7c75f,
+    metalness: 0.9,
+    roughness: 0.19,
+    clearcoat: 1,
+    clearcoatRoughness: 0.12
+  }), 'materials');
+
+  const outerRim = new THREE.Mesh(
+    trackFairWheelResource(new THREE.TorusGeometry(wheelRadius + 0.015, 0.145, 24, 192), 'geometries'),
+    goldMaterial
+  );
+  outerRim.position.z = wheelDepth / 2 + 0.035;
+  outerRim.castShadow = true;
+  wheelRoot.add(outerRim);
+
+  const innerRim = new THREE.Mesh(
+    trackFairWheelResource(new THREE.TorusGeometry(wheelRadius - 0.19, 0.034, 14, 160), 'geometries'),
+    goldMaterial
+  );
+  innerRim.position.z = wheelDepth / 2 + 0.025;
+  wheelRoot.add(innerRim);
+
+  const ledGeometry = trackFairWheelResource(new THREE.SphereGeometry(0.066, 18, 14), 'geometries');
+  const ledMaterial = trackFairWheelResource(new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: 0xffdc85,
+    emissiveIntensity: 1.1,
+    roughness: 0.22,
+    metalness: 0.12
+  }), 'materials');
+  fairWheelLedMesh = new THREE.InstancedMesh(ledGeometry, ledMaterial, 72);
+  const dummy = new THREE.Object3D();
+  const ledColors = [0xfff1bf, 0xffc24a, 0xffffff, 0xff8f64];
+  for (let i = 0; i < 72; i++) {
+    const a = i / 72 * TAU;
+    dummy.position.set(
+      Math.cos(a) * (wheelRadius + 0.12),
+      Math.sin(a) * (wheelRadius + 0.12),
+      wheelDepth / 2 + 0.08
+    );
+    dummy.updateMatrix();
+    fairWheelLedMesh.setMatrixAt(i, dummy.matrix);
+    fairWheelLedMesh.setColorAt(i, new THREE.Color(ledColors[i % ledColors.length]));
+  }
+  fairWheelLedMesh.instanceMatrix.needsUpdate = true;
+  if (fairWheelLedMesh.instanceColor) fairWheelLedMesh.instanceColor.needsUpdate = true;
+  fairWheelLedMesh.castShadow = true;
+  wheelRoot.add(fairWheelLedMesh);
+
+  const hubGeometry = trackFairWheelResource(
+    new THREE.CylinderGeometry(0.69, 0.69, 0.42, 64),
+    'geometries'
+  );
+  hubGeometry.rotateX(Math.PI / 2);
+  const hub = new THREE.Mesh(hubGeometry, goldMaterial);
+  hub.position.z = wheelDepth / 2 + 0.12;
+  hub.castShadow = true;
+  wheelRoot.add(hub);
+
+  const hubFace = new THREE.Mesh(
+    trackFairWheelResource(new THREE.CircleGeometry(0.54, 64), 'geometries'),
+    trackFairWheelResource(new THREE.MeshStandardMaterial({
+      color: 0xffedb0,
+      metalness: 0.52,
+      roughness: 0.2,
+      emissive: 0x633310,
+      emissiveIntensity: 0.14
+    }), 'materials')
+  );
+  hubFace.position.z = wheelDepth / 2 + 0.345;
+  wheelRoot.add(hubFace);
+
+  const hubTextCanvas = document.createElement('canvas');
+  hubTextCanvas.width = 512;
+  hubTextCanvas.height = 256;
+  const hctx = hubTextCanvas.getContext('2d');
+  hctx.clearRect(0, 0, 512, 256);
+  hctx.fillStyle = '#7a241c';
+  hctx.font = '1000 108px "Segoe UI", Arial, sans-serif';
+  hctx.textAlign = 'center';
+  hctx.textBaseline = 'middle';
+  hctx.fillText('TẾT', 256, 132);
+  const hubTexture = trackFairWheelResource(new THREE.CanvasTexture(hubTextCanvas), 'textures');
+  hubTexture.colorSpace = THREE.SRGBColorSpace;
+  hubTexture.anisotropy = Math.min(16, fairWheelRenderer.capabilities.getMaxAnisotropy());
+  const hubText = new THREE.Mesh(
+    trackFairWheelResource(new THREE.CircleGeometry(0.42, 64), 'geometries'),
+    trackFairWheelResource(new THREE.MeshBasicMaterial({
+      map: hubTexture,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false
+    }), 'materials')
+  );
+  hubText.position.z = wheelDepth / 2 + 0.365;
+  wheelRoot.add(hubText);
+
+  const halo = new THREE.Mesh(
+    trackFairWheelResource(new THREE.TorusGeometry(0.85, 0.026, 12, 96), 'geometries'),
+    goldMaterial
+  );
+  halo.position.z = wheelDepth / 2 + 0.17;
+  wheelRoot.add(halo);
+
+  const standMaterial = trackFairWheelResource(new THREE.MeshPhysicalMaterial({
+    color: 0x7b2026,
+    metalness: 0.45,
+    roughness: 0.34,
+    clearcoat: 0.45
+  }), 'materials');
+  const stand = new THREE.Group();
+  const postGeometry = trackFairWheelResource(new THREE.CylinderGeometry(0.19, 0.25, 1.7, 32), 'geometries');
+  const post = new THREE.Mesh(postGeometry, standMaterial);
+  post.position.set(0, -5.2, -0.05);
+  post.castShadow = true;
+  stand.add(post);
+  const foot = new THREE.Mesh(
+    trackFairWheelResource(new THREE.BoxGeometry(2.4, 0.26, 0.82), 'geometries'),
+    goldMaterial
+  );
+  foot.position.set(0, -6.05, -0.04);
+  foot.castShadow = true;
+  stand.add(foot);
+  wheelRoot.add(stand);
+
+  const resizeFair3DWheel = () => {
+    if (!fairWheelRenderer || !fairWheel.isConnected) return;
+    const width = Math.max(1, fairWheel.clientWidth);
+    const height = Math.max(1, fairWheel.clientHeight);
+    fairWheelRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.25));
+    fairWheelRenderer.setSize(width, height, false);
+    fairWheelCamera.aspect = width / height;
+    fairWheelCamera.updateProjectionMatrix();
+  };
+  resizeFair3DWheel();
+  if (window.ResizeObserver) {
+    const observer = new ResizeObserver(resizeFair3DWheel);
+    observer.observe(fairWheel);
+    fairWheel3DResources.observer = observer;
+  } else {
+    window.addEventListener('resize', resizeFair3DWheel, { passive: true });
+  }
+
+  let lastDraw = 0;
+  const renderWheel = now => {
+    if (!fairWheelRenderer || !fairWheel.isConnected) {
+      cancelAnimationFrame(fairWheelAnimationFrame);
+      fairWheelAnimationFrame = 0;
+      if (fairWheel3DResources.observer) fairWheel3DResources.observer.disconnect();
+      fairWheel3DResources.geometries.forEach(g => g.dispose());
+      fairWheel3DResources.materials.forEach(m => m.dispose());
+      fairWheel3DResources.textures.forEach(t => t.dispose());
+      fairWheelRenderer.dispose();
+      fairWheelRenderer = null;
+      return;
+    }
+    if (now - lastDraw > 32) {
+      const t = now * 0.001;
+      for (let i = 0; i < 72; i++) {
+        const pulse = 0.52 + 0.48 * (0.5 + 0.5 * Math.sin(t * 3.4 - i * 0.39));
+        const color = new THREE.Color(ledColors[i % ledColors.length]);
+        color.multiplyScalar(0.76 + pulse * 0.48);
+        fairWheelLedMesh.setColorAt(i, color);
+      }
+      if (fairWheelLedMesh.instanceColor) fairWheelLedMesh.instanceColor.needsUpdate = true;
+      fairWheelRenderer.render(fairWheelScene, fairWheelCamera);
+      lastDraw = now;
+    }
+    fairWheelAnimationFrame = requestAnimationFrame(renderWheel);
+  };
+  fairWheelAnimationFrame = requestAnimationFrame(renderWheel);
+}
+
+createFairWheel3D();
 
 // ===== HIỆU ỨNG TIM TÍM + GIẤY MÀU BẮN TỪ HAI BÊN KHI CÓ NGƯỜI TRÚNG =====
 const fairCelebrationCanvas = document.getElementById('fair-celebration-canvas');
