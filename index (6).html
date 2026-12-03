@@ -19,7 +19,7 @@
   #hud h1 { font-size: 16px; color: #ffd166; margin-bottom: 6px; letter-spacing: 0.5px; text-transform: uppercase; }
   #hud p { font-size: 12.5px; line-height: 1.5; color: #f4e8d8; }
   #fps-badge {
-    position: fixed; top: 18px; right: 18px; z-index: 10;
+    position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 10;
     background: rgba(15, 10, 25, 0.75); border: 1px solid rgba(255, 209, 102, 0.4);
     border-radius: 10px; padding: 8px 14px; font-size: 12px; color: #ffd166;
     backdrop-filter: blur(8px);
@@ -46,7 +46,6 @@
       radial-gradient(ellipse at 50% 12%, rgba(255, 183, 77, .20), transparent 38%),
       radial-gradient(ellipse at 12% 88%, rgba(186, 55, 70, .25), transparent 40%),
       linear-gradient(145deg, rgba(13, 8, 24, .97), rgba(52, 10, 25, .96) 55%, rgba(17, 8, 28, .98));
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     opacity: 1; visibility: visible; transition: opacity .58s ease, visibility .58s ease;
   }
   #fair-welcome.leaving { opacity: 0; visibility: hidden; pointer-events: none; }
@@ -73,9 +72,9 @@
   .fair-welcome-kicker { color:#ffd166; font-size:12px; font-weight:800; letter-spacing:2.3px; text-transform:uppercase; margin-bottom:10px; }
   .fair-welcome-title { color:#fff2c5; font-size:clamp(27px,4vw,43px); line-height:1.12; text-shadow:0 3px 20px rgba(255,170,55,.22); margin-bottom:12px; }
   .fair-welcome-copy { color:#f6dfc7; font-size:14px; line-height:1.65; max-width:430px; }
-  .fair-wheel-wrap { width:min(100%, 550px); aspect-ratio:1; position:relative; justify-self:center; filter:drop-shadow(0 18px 30px rgba(0,0,0,.48)); }
-  /* Vòng quay lớn hơn, vẫn giữ tỉ lệ vuông và nằm gọn trong màn hình. */
-  #fair-wheel { display:block; width:100%; height:100%; border-radius:50%; transform:rotate(0deg); transition:transform 6.2s cubic-bezier(.10,.78,.12,1); }
+  .fair-wheel-wrap { width:min(100%, 550px); aspect-ratio:1; position:relative; justify-self:center; border-radius:50%; box-shadow:0 18px 36px rgba(0,0,0,.52); }
+  /* Vòng quay lớn hơn, vẫn giữ tỉ lệ vuông và xoay mượt bằng GPU CSS transform. */
+  #fair-wheel { display:block; width:100%; height:100%; border-radius:50%; transform:rotate(0deg); will-change:transform; backface-visibility:hidden; }
   /* Kim chỉ đặt ở đỉnh và chĩa xuống tâm vòng quay (không chĩa ra ngoài). */
   .fair-wheel-pointer {
     position:absolute; z-index:3; top:-7px; left:50%; transform:translateX(-50%);
@@ -168,6 +167,8 @@
   }
 }
 </script>
+<script>window.TET_MUSIC_POS='top:12px;right:12px';window.TET_MUSIC_STYLE='tet';</script>
+<script src="tet-music.js"></script>
 <script src="cau-hoi-300.js"></script>
 </head>
 <body>
@@ -176,8 +177,8 @@
     <p>• <b>W A S D</b> / <b>Mũi tên</b>: Dạo bước hội chợ<br>
        • <b>Giữ chuột trái + Kéo</b>: Xoay góc nhìn tự do<br>
        • <b>1-4</b> / <b>V</b>: Đổi góc nhìn<br>
-       • <b>E</b>: Chơi game ở quầy Vịt / Bắn bóng / Ngựa<br>
-       • <b>M</b>: Bật/tắt nhạc Tết • <b>N</b>: Bài tiếp<br>
+       • <b>E</b>: Chơi game ở 6 quầy (Vịt / Bắn bóng / Ngựa / Tò he / Bốc đũa / Vòng quay)<br>
+       • <b>M</b>: Bật/tắt nhạc nền Tết<br>
        • <b>Q</b>: Bật/tắt AO (nếu máy yếu bị giật)<br>
        • <b>Lại gần quầy & nhân vật</b>: Nhận lời chúc Tết</p>
     <div id="player-badge">👤 Học sinh: <span id="hud-student">---</span> • 🎯 Độ khó: <span id="hud-diff">---</span></div>
@@ -209,7 +210,7 @@
       </div>
       <div class="fair-wheel-wrap" aria-label="Vòng quay hiển thị tên gọi của 43 học sinh; các tên trùng có thêm họ">
         <div class="fair-wheel-pointer" aria-hidden="true"></div>
-        <canvas id="fair-wheel" width="720" height="720"></canvas>
+        <canvas id="fair-wheel" width="1200" height="1200"></canvas>
         <div class="fair-wheel-hub" aria-hidden="true">TẾT</div>
       </div>
     </div>
@@ -229,9 +230,21 @@ import { Water } from 'three/addons/objects/Water.js';
 
 // Lúc mới tải trang, khóa phím điều khiển hội chợ cho tới khi người chơi vào cảnh 3D.
 window.__fairStarted = false;
+window.__fairControlsLocked = false;
 const fairBlockedKeys = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Digit1','Digit2','Digit3','Digit4','KeyV','KeyE','KeyQ','KeyM','KeyN']);
+const fairTypingBlockedKeys = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyE']);
+function isFairTypingFocused(target) {
+  const el = target || document.activeElement;
+  return !!(el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/i.test(el.tagName)));
+}
 window.addEventListener('keydown', e => {
-  if (!window.__fairStarted && fairBlockedKeys.has(e.code)) e.stopImmediatePropagation();
+  if (!window.__fairStarted && fairBlockedKeys.has(e.code)) {
+    e.stopImmediatePropagation();
+    return;
+  }
+  if ((window.__fairControlsLocked || isFairTypingFocused(e.target)) && fairTypingBlockedKeys.has(e.code)) {
+    e.stopImmediatePropagation();
+  }
 }, true);
 
 
@@ -1525,13 +1538,21 @@ const characterConfigs = [
 
   { file: './glb/chuquanvongquay.glb', fallback: './glb/khach5.glb', height: 1.82, name: 'Chủ Quầy Vòng Quay', msg: 'Quay là trúng! Vòng quay may mắn rinh lộc đầu xuân nào!', pos: [9.5, 0, 11.9], rot: -Math.PI / 2, mode: 'vendor' },
 
+  // Chủ quán mới đứng ngay sau quầy tại 4 gian hàng tượng trưng hai bên lối đi (bob: nhún nhảy nhẹ).
+  { file: './glb/chuquanbanhchungvamut.glb', height: 1.81, name: 'Chủ Quầy Bánh Chưng & Mứt', msg: 'Bánh chưng xanh, mứt ngọt ngào – mời bạn ghé thăm!', pos: [9.5, 0, 3.5], rot: -Math.PI / 2, mode: 'vendor', bob: true },
+  { file: './glb/chuquanmamnguquatet.glb', height: 1.80, name: 'Chủ Quầy Mâm Ngũ Quả', msg: 'Mâm ngũ quả sum vầy, cầu một năm sung túc đủ đầy!', pos: [9.5, 0, -4.2], rot: -Math.PI / 2, mode: 'vendor', bob: true },
+  { file: './glb/chuquanbocduamayman.glb', height: 1.79, name: 'Chủ Quầy Bốc Đũa May Mắn', msg: 'Bốc một đũa may mắn, cả năm hanh thông như ý!', pos: [-9.5, 0, -4.2], rot: Math.PI / 2, mode: 'vendor', bob: true },
+  { file: './glb/chuquannantohe.glb', height: 1.77, name: 'Chủ Quầy Nặn Tò He', msg: 'Tò he ngộ nghĩnh đủ màu, nặn tặng bạn một chú nhé!', pos: [-9.5, 0, 3.5], rot: Math.PI / 2, mode: 'vendor', bob: true },
+
   // Khách ghé từng quầy: chiều cao được đặt riêng để tạo cảm giác tự nhiên, không đồng loạt quá cao.
   { file: './glb/khach.glb', height: 1.70, name: 'Khách Du Xuân', msg: 'Đàn vịt vàng bơi nhìn vui mắt quá!', pos: [-9.5, 0, -10.1], rot: Math.PI, mode: 'visitor' },
   { file: './glb/khach1.glb', height: 1.66, name: 'Khách Tham Quan', msg: 'Để mình thử bắn trúng quả bóng bay đỏ kia xem sao!', pos: [0, 0, -12.1], rot: Math.PI, mode: 'visitor' },
   { file: './glb/khach2.glb', height: 1.76, name: 'Khách Du Xuân', msg: 'Chú ngựa nâu chạy nhanh thật, năm mới mã đáo thành công!', pos: [9.5, 0, -10.1], rot: Math.PI, mode: 'visitor' },
   { file: './glb/khach3.glb', height: 1.62, name: 'Khách Ghé Quầy Tò He', msg: 'Tò he nặn khéo quá, đủ sắc màu ngày Tết!', pos: [-6.1, 0, 3.5], rot: -Math.PI / 2, mode: 'visitor' },
   { file: './glb/khach4.glb', height: 1.68, name: 'Khách Ghé Quầy Bánh Chưng', msg: 'Bánh chưng xanh dưa hấu đỏ đúng hương vị Tết cổ truyền!', pos: [6.1, 0, 3.5], rot: Math.PI / 2, mode: 'visitor' },
-  { file: './glb/khach5.glb', height: 1.65, name: 'Khách Ghé Quầy Ngũ Quả', msg: 'Mâm ngũ quả đầy đặn cầu mong một năm sung túc!', pos: [6.1, 0, -4.2], rot: Math.PI / 2, mode: 'visitor' }
+  { file: './glb/khach5.glb', height: 1.65, name: 'Khách Ghé Quầy Ngũ Quả', msg: 'Mâm ngũ quả đầy đặn cầu mong một năm sung túc!', pos: [6.1, 0, -4.2], rot: Math.PI / 2, mode: 'visitor' },
+  { file: './glb/khach6.glb', height: 1.73, name: 'Khách Du Xuân', msg: 'Hội chợ Tết năm nay đông vui rộn ràng quá!', pos: [6.1, 0, 11.5], rot: Math.PI / 2, mode: 'visitor', bob: true },
+  { file: './glb/khach7.glb', height: 1.70, name: 'Khách Tham Quan', msg: 'Bốc một đũa xem năm nay vận may thế nào nhỉ!', pos: [-6.1, 0, -4.2], rot: -Math.PI / 2, mode: 'visitor', bob: true }
 ];
 
 characterConfigs.forEach(cfg => {
@@ -1591,7 +1612,9 @@ characterConfigs.forEach(cfg => {
       armBase: rightArm ? rightArm.quaternion.clone() : null,
       idleAction,
       waveAction,
-      actionState: 'idle'
+      actionState: 'idle',
+      bob: !!cfg.bob,
+      bobPhase: Math.random() * Math.PI * 2
     });
   }, undefined, err => {
     if (!String(err).includes('DataCloneError')) console.warn(`[NPC] Không tải được model: ${file}`, err);
@@ -1632,8 +1655,12 @@ scene.add(petals);
 
 // 12. ĐIỀU KHIỂN DẠO BƯỚC (WASD + XOAY CHUỘT)
 const keys = {};
-window.addEventListener('keydown', e => keys[e.code] = true);
+window.addEventListener('keydown', e => {
+  if (window.__fairControlsLocked || window.__gameOpen || isFairTypingFocused(e.target)) return;
+  keys[e.code] = true;
+});
 window.addEventListener('keyup', e => keys[e.code] = false);
+window.addEventListener('blur', () => { Object.keys(keys).forEach(k => { keys[k] = false; }); });
 
 let yaw = 0, pitch = -0.06, isDragging = false, prevMouse = { x: 0, y: 0 };
 window.addEventListener('mousedown', e => { isDragging = true; prevMouse = { x: e.clientX, y: e.clientY }; });
@@ -1806,101 +1833,23 @@ qUI.style.cssText = 'position:fixed;top:64px;right:18px;z-index:10;background:rg
 qUI.innerHTML = '<label>Chất lượng: <select id="q-level" style="background:#1d1226;color:#ffd166;border:1px solid #ffd16688;border-radius:4px"><option value="2">Cao</option><option value="1">Trung bình</option><option value="0">Thấp</option></select></label><br><label><input type="checkbox" id="q-auto"> Tự hạ chất lượng khi giật</label>';
 document.body.appendChild(qUI);
 
-// ===== NHẠC TẾT (phát các bài trong thư mục music/) + âm thanh pháo hoa =====
-const Music = { ctx: null, master: null, fx: null, noise: null, on: false, vol: 0.6, timer: null, step: 0, nextT: 0, ext: null, tried: false, ready: false, loops: 0, tracks: [] };
-function musicInit() {
-  if (Music.ctx) return;
-  const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-  const c = Music.ctx = new C();
-  const comp = c.createDynamicsCompressor(); comp.connect(c.destination);
-  Music.master = c.createGain(); Music.master.gain.value = Music.vol; Music.master.connect(comp);
-  const dl = c.createDelay(1); dl.delayTime.value = 0.27; const fb = c.createGain(); fb.gain.value = 0.32;
-  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
-  Music.fx = c.createGain(); Music.fx.gain.value = 1; Music.fx.connect(Music.master); Music.fx.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(Music.master);
-  const nb = c.createBuffer(1, c.sampleRate, c.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; Music.noise = nb;
-}
-const AUDIO_RE = /\.(mp3|ogg|wav|m4a|aac|flac|opus)$/i;
-async function findPlaylist() {
-  let list = [];
-  try { // đọc danh sách file trong thư mục music/ (server python/Live Server tự có trang liệt kê file)
-    const r = await fetch('music/');
-    if (r.ok) {
-      const doc = new DOMParser().parseFromString(await r.text(), 'text/html'), base = new URL('music/', location.href);
-      list = [...doc.querySelectorAll('a')].map(a => a.getAttribute('href')).filter(h => h && AUDIO_RE.test(decodeURIComponent(h.split('?')[0]))).map(h => new URL(h, base).href);
-    }
-  } catch (e) {}
-  if (!list.length) { try { const r = await fetch('music/playlist.json'); if (r.ok) list = (await r.json()).map(n => new URL('music/' + encodeURIComponent(n), location.href).href); } catch (e) {} }
-  if (!list.length) { try { const r = await fetch('nhac-tet.mp3', { method: 'HEAD' }); if (r.ok) list = [new URL('nhac-tet.mp3', location.href).href]; } catch (e) {} }
-  return list;
-}
-const trackLabel = t => decodeURIComponent(t.split('/').pop()).replace(AUDIO_RE, '');
-function rebuildSelect() {
-  const sel = document.getElementById('m-list'); if (!sel) return;
-  sel.innerHTML = '';
-  if (!Music.tracks.length) { sel.innerHTML = '<option>(chưa thấy nhạc trong thư mục music)</option>'; return; }
-  Music.tracks.forEach((t, i) => { const o = document.createElement('option'); o.value = i; o.textContent = (i + 1) + '. ' + trackLabel(t); sel.appendChild(o); });
-  sel.value = Music.idx;
-}
-function playIndex(i) {
-  if (!Music.tracks.length) return;
-  Music.idx = i; const sel = document.getElementById('m-list'); if (sel) sel.value = i;
-  if (!Music.ext) {
-    Music.ext = new Audio(); Music.ext.volume = Music.vol;
-    Music.ext.addEventListener('ended', nextTrack);
-    Music.ext.addEventListener('error', () => { if (Music.tracks.length > 1) nextTrack(); });
-  }
-  Music.ext.src = Music.tracks[i]; Music.ext.play().catch(() => {});
-}
-function nextTrack() { if (Music.tracks.length) playIndex((Music.idx + 1) % Music.tracks.length); }
-async function loadTracks(keepCurrent) {
-  const cur = Music.tracks[Music.idx], list = await findPlaylist();
-  Music.tracks = list;
-  Music.idx = keepCurrent && list.includes(cur) ? list.indexOf(cur) : (list.length ? Math.floor(Math.random() * list.length) : 0);
-  Music.ready = true; rebuildSelect();
-}
-function musicStart() {
-  musicInit(); if (!Music.ctx) return;
-  Music.on = true; Music.ctx.resume();
-  if (Music.ready) {
-    const t = Music.tracks[Music.idx];
-    if (t) { if (Music.ext && Music.ext.src === t) Music.ext.play().catch(() => {}); else playIndex(Music.idx); }
-    return;
-  }
-  if (Music.tried) return; Music.tried = true;
-  loadTracks(false).then(() => { if (Music.on) playIndex(Music.idx); });
-}
-function musicStop() {
-  Music.on = false;
-  if (Music.timer) { clearInterval(Music.timer); Music.timer = null; }
-  if (Music.ext) Music.ext.pause();
-}
+// ===== NHẠC NỀN TẾT + âm thanh pháo hoa =====
+// Nhạc nền dùng chung ở tet-music.js: phát file thật trong thư mục music/ bằng thẻ <audio> HTML5
+// (khai báo trong REAL_MUSIC_LIST). Web Audio API ở đây chỉ còn phục vụ tiếng hiệu ứng pháo hoa.
 function fwBoom() {
-  if (!Music.on || !Music.ctx) return; const c = Music.ctx, t = c.currentTime + 0.05;
-  const src = c.createBufferSource(); src.buffer = Music.noise; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(120, t + 0.7);
-  const g = c.createGain(); g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.8); src.connect(lp); lp.connect(g); g.connect(Music.master); src.start(t); src.stop(t + 0.85);
-  const o = c.createOscillator(), og = c.createGain(); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.4); og.gain.setValueAtTime(0.4, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.45); o.connect(og); og.connect(Music.master); o.start(t); o.stop(t + 0.5);
-  for (let i = 0; i < 9; i++) { const tt = t + 0.15 + Math.random() * 0.9, s2 = c.createBufferSource(); s2.buffer = Music.noise; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3500; const gg = c.createGain(); gg.gain.setValueAtTime(0.06, tt); gg.gain.exponentialRampToValueAtTime(0.001, tt + 0.04); s2.connect(hp); hp.connect(gg); gg.connect(Music.master); s2.start(tt, Math.random() * 0.5); s2.stop(tt + 0.05); }
+  const TM = window.TetMusic; if (!TM || !TM.ctx || !TM.fxBus || !TM.noise) return;
+  const c = TM.ctx, bus = TM.fxBus, t = c.currentTime + 0.05;
+  const src = c.createBufferSource(); src.buffer = TM.noise; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(120, t + 0.7);
+  const g = c.createGain(); g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.8); src.connect(lp); lp.connect(g); g.connect(bus); src.start(t); src.stop(t + 0.85);
+  const o = c.createOscillator(), og = c.createGain(); o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.4); og.gain.setValueAtTime(0.4, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.45); o.connect(og); og.connect(bus); o.start(t); o.stop(t + 0.5);
+  for (let i = 0; i < 9; i++) { const tt = t + 0.15 + Math.random() * 0.9, s2 = c.createBufferSource(); s2.buffer = TM.noise; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3500; const gg = c.createGain(); gg.gain.setValueAtTime(0.06, tt); gg.gain.exponentialRampToValueAtTime(0.001, tt + 0.04); s2.connect(hp); hp.connect(gg); gg.connect(bus); s2.start(tt, Math.random() * 0.5); s2.stop(tt + 0.05); }
 }
 function fwWhoosh() {
-  if (!Music.on || !Music.ctx) return; const c = Music.ctx, t = c.currentTime;
-  const src = c.createBufferSource(); src.buffer = Music.noise; const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(350, t); bp.frequency.exponentialRampToValueAtTime(2200, t + 1.6);
-  const g = c.createGain(); g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.07, t + 0.3); g.gain.exponentialRampToValueAtTime(0.001, t + 1.7); src.connect(bp); bp.connect(g); g.connect(Music.master); src.start(t); src.stop(t + 1.8);
+  const TM = window.TetMusic; if (!TM || !TM.ctx || !TM.fxBus || !TM.noise) return;
+  const c = TM.ctx, bus = TM.fxBus, t = c.currentTime;
+  const src = c.createBufferSource(); src.buffer = TM.noise; const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(350, t); bp.frequency.exponentialRampToValueAtTime(2200, t + 1.6);
+  const g = c.createGain(); g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.07, t + 0.3); g.gain.exponentialRampToValueAtTime(0.001, t + 1.7); src.connect(bp); bp.connect(g); g.connect(bus); src.start(t); src.stop(t + 1.8);
 }
-qUI.insertAdjacentHTML('beforeend', '<br><label>🎵 Nhạc Tết <input type="checkbox" id="m-on"></label> <input type="range" id="m-vol" min="0" max="1" step="0.05" value="0.6" style="width:70px;vertical-align:middle"> <button id="m-next" title="Bài tiếp (N)" style="background:#1d1226;color:#ffd166;border:1px solid #ffd16699;border-radius:4px;cursor:pointer">⏭</button><br><select id="m-list" style="max-width:190px;background:#1d1226;color:#ffd166;border:1px solid #ffd16688;border-radius:4px"><option>(bấm để bắt đầu phát)</option></select> <button id="m-scan" title="Quét lại thư mục music" style="background:#1d1226;color:#ffd166;border:1px solid #ffd16699;border-radius:4px;cursor:pointer">↻</button>');
-const mOn = document.getElementById('m-on'), mVol = document.getElementById('m-vol');
-mOn.addEventListener('change', () => { mOn.checked ? musicStart() : musicStop(); mOn.blur(); });
-mVol.addEventListener('input', () => { Music.vol = +mVol.value; if (Music.master) Music.master.gain.value = Music.vol; if (Music.ext) Music.ext.volume = Music.vol; });
-mVol.addEventListener('change', () => mVol.blur());
-document.getElementById('m-next').addEventListener('click', e => { nextTrack(); e.target.blur(); });
-const mList = document.getElementById('m-list');
-mList.addEventListener('change', () => { Music.idx = +mList.value; if (Music.on) playIndex(Music.idx); else { mOn.checked = true; musicStart(); } mList.blur(); });
-document.getElementById('m-scan').addEventListener('click', e => { if (Music.ready) loadTracks(true); e.target.blur(); });
-window.addEventListener('keydown', e => { if (e.code === 'KeyN') nextTrack(); });
-// Trình duyệt chỉ cho phát tiếng sau khi người dùng bấm/nhấn phím: tự bật nhạc ở lần tương tác đầu tiên
-let musicAuto = true;
-const musicFirst = e => { if (!window.__fairStarted || (e && e.code === 'KeyM')) return; if (musicAuto) { musicAuto = false; mOn.checked = true; musicStart(); } window.removeEventListener('pointerdown', musicFirst); window.removeEventListener('keydown', musicFirst); };
-window.addEventListener('pointerdown', musicFirst); window.addEventListener('keydown', musicFirst);
-window.addEventListener('keydown', e => { if (e.code === 'KeyM') { musicAuto = false; mOn.checked = !mOn.checked; mOn.checked ? musicStart() : musicStop(); } });
 ['mousedown', 'pointerdown', 'touchstart'].forEach(ev => qUI.addEventListener(ev, e => e.stopPropagation()));
 const qSel = document.getElementById('q-level'), qAuto = document.getElementById('q-auto');
 qSel.addEventListener('change', () => { applyQuality(+qSel.value); qSel.blur(); });
@@ -2099,33 +2048,66 @@ const fairWheelLabels = fairStudents.map((fullName, index) => {
     : { familyName: '', givenName };
 });
 
-// ===== VÒNG QUAY 3D THẬT: ĐĨA DÀY, VÀNH KIM LOẠI, 64 LED =====
-let fairWheelRenderer = null;
-let fairWheelScene = null;
-let fairWheelCamera = null;
-let fairWheelLedMesh = null;
-let fairWheelRoot = null;
-let fairWheelFaceMesh = null;
-let fairWheelAnimationFrame = 0;
-let fairSpinAnimationFrame = 0;
-const fairWheel3DResources = { geometries: [], materials: [], textures: [] };
+// ===== VÒNG QUAY MAY MẮN: VẼ SẴN LÊN OFFSCREEN CANVAS 1 LẦN + XOAY GPU CSS TRANSFORM =====
+const fairWheelCtx = fairWheel ? fairWheel.getContext('2d') : null;
+const fairWheelOffscreenCache = Object.create(null);
+let fairSpinTimeout = 0;
+let fairTransitionCleanup = null;
 
-function trackFairWheelResource(resource, type) {
-  fairWheel3DResources[type].push(resource);
-  return resource;
-}
-
-function createFairWheelFaceTexture(mode = 'student') {
-  const size = 2048;
+function buildFairWheelOffscreenCanvas(mode = 'student') {
+  const size = 1200;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d');
   const center = size / 2;
-  const radius = size * 0.485;
+  const outerRadius = size * 0.492;
+  const faceRadius = size * 0.452;
   const count = mode === 'difficulty' ? fairDifficulties.length : fairStudents.length;
   const arc = TAU / count;
+  const scale = size / 2048;
 
   ctx.clearRect(0, 0, size, size);
+
+  // Vẽ viền vàng kim loại bao quanh vòng quay một lần duy nhất.
+  const rimGrad = ctx.createLinearGradient(0, 0, size, size);
+  rimGrad.addColorStop(0, '#fff1b4');
+  rimGrad.addColorStop(0.28, '#e3a633');
+  rimGrad.addColorStop(0.55, '#a86518');
+  rimGrad.addColorStop(0.82, '#f7c75f');
+  rimGrad.addColorStop(1, '#fff0ad');
+  ctx.beginPath();
+  ctx.arc(center, center, outerRadius, 0, Math.PI * 2);
+  ctx.fillStyle = rimGrad;
+  ctx.fill();
+
+  // Viền tối mảnh tách lớp kim loại ngoài và mặt đĩa.
+  ctx.beginPath();
+  ctx.arc(center, center, faceRadius + 5, 0, Math.PI * 2);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(75, 22, 14, 0.72)';
+  ctx.stroke();
+
+  // 72 bóng đèn trang trí tĩnh trên vành ngoài.
+  const ledRadius = (outerRadius + faceRadius) * 0.5 + 2;
+  const ledColors = ['#fff5cc', '#ffd166', '#ffffff', '#ff9f68'];
+  for (let i = 0; i < 72; i++) {
+    const a = (i / 72) * TAU;
+    const lx = center + Math.cos(a) * ledRadius;
+    const ly = center + Math.sin(a) * ledRadius;
+    ctx.beginPath();
+    ctx.arc(lx, ly, 7.5, 0, Math.PI * 2);
+    ctx.fillStyle = ledColors[i % ledColors.length];
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(110, 48, 12, 0.55)';
+    ctx.stroke();
+  }
+
+  // Các nan quạt và nhãn chữ được vẽ sẵn một lần lên offscreen canvas.
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(center, center, faceRadius, 0, Math.PI * 2);
+  ctx.clip();
 
   for (let i = 0; i < count; i++) {
     const mid = -Math.PI / 2 + i * arc;
@@ -2134,19 +2116,19 @@ function createFairWheelFaceTexture(mode = 'student') {
 
     ctx.beginPath();
     ctx.moveTo(center, center);
-    ctx.arc(center, center, radius, start, end, false);
+    ctx.arc(center, center, faceRadius, start, end, false);
     ctx.closePath();
     ctx.fillStyle = mode === 'difficulty'
       ? fairDifficulties[i].color
       : fairWheelColors[i % fairWheelColors.length];
     ctx.fill();
-    ctx.lineWidth = mode === 'difficulty' ? 10 : 5;
+    ctx.lineWidth = mode === 'difficulty' ? 6 : 3;
     ctx.strokeStyle = '#ffe9ae';
     ctx.stroke();
 
     if (mode === 'difficulty') {
       const item = fairDifficulties[i];
-      const labelRadius = radius * 0.64;
+      const labelRadius = faceRadius * 0.63;
       const tx = center + Math.cos(mid) * labelRadius;
       const ty = center + Math.sin(mid) * labelRadius;
       let textAngle = mid + Math.PI / 2;
@@ -2158,24 +2140,24 @@ function createFairWheelFaceTexture(mode = 'student') {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
-      ctx.lineWidth = 18;
+      ctx.lineWidth = 10;
       ctx.strokeStyle = 'rgba(35, 8, 16, 0.94)';
       ctx.fillStyle = '#fffdf2';
-      ctx.shadowColor = 'rgba(0,0,0,0.45)';
-      ctx.shadowBlur = 14;
-      ctx.font = '1000 94px "Segoe UI", Arial, sans-serif';
-      ctx.strokeText(item.label, 0, -24);
-      ctx.fillText(item.label, 0, -24);
+      ctx.shadowColor = 'rgba(0,0,0,0.42)';
+      ctx.shadowBlur = 8;
+      ctx.font = `1000 ${Math.round(94 * scale)}px "Segoe UI", Arial, sans-serif`;
+      ctx.strokeText(item.label, 0, -14);
+      ctx.fillText(item.label, 0, -14);
 
-      ctx.lineWidth = 12;
+      ctx.lineWidth = 7;
       ctx.fillStyle = '#ffe599';
-      ctx.font = '800 52px "Segoe UI", Arial, sans-serif';
-      ctx.strokeText(item.sub, 0, 48);
-      ctx.fillText(item.sub, 0, 48);
+      ctx.font = `800 ${Math.round(52 * scale)}px "Segoe UI", Arial, sans-serif`;
+      ctx.strokeText(item.sub, 0, 28);
+      ctx.fillText(item.sub, 0, 28);
       ctx.restore();
     } else {
       const label = fairWheelLabels[i];
-      const labelRadius = radius * 0.855;
+      const labelRadius = faceRadius * 0.855;
       const tx = center + Math.cos(mid) * labelRadius;
       const ty = center + Math.sin(mid) * labelRadius;
       let textAngle = mid + Math.PI / 2;
@@ -2187,11 +2169,11 @@ function createFairWheelFaceTexture(mode = 'student') {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
-      ctx.lineWidth = 15;
+      ctx.lineWidth = 8.5;
       ctx.strokeStyle = 'rgba(48, 12, 22, .94)';
       ctx.fillStyle = '#fffdf2';
-      ctx.shadowColor = 'rgba(0,0,0,.30)';
-      ctx.shadowBlur = 9;
+      ctx.shadowColor = 'rgba(0,0,0,.28)';
+      ctx.shadowBlur = 5;
 
       const maxLabelWidth = arc * labelRadius * 0.86;
       const fit = (text, base, min) => {
@@ -2201,16 +2183,16 @@ function createFairWheelFaceTexture(mode = 'student') {
       };
 
       if (label.familyName) {
-        const familySize = fit(label.familyName, 59, 46);
+        const familySize = fit(label.familyName, 59 * scale, 46 * scale);
         ctx.font = `850 ${familySize}px "Segoe UI", Arial, sans-serif`;
-        ctx.strokeText(label.familyName, 0, -29);
-        ctx.fillText(label.familyName, 0, -29);
-        const givenSize = fit(label.givenName, 68, 49);
+        ctx.strokeText(label.familyName, 0, -17);
+        ctx.fillText(label.familyName, 0, -17);
+        const givenSize = fit(label.givenName, 68 * scale, 49 * scale);
         ctx.font = `1000 ${givenSize}px "Segoe UI", Arial, sans-serif`;
-        ctx.strokeText(label.givenName, 0, 31);
-        ctx.fillText(label.givenName, 0, 31);
+        ctx.strokeText(label.givenName, 0, 18);
+        ctx.fillText(label.givenName, 0, 18);
       } else {
-        const givenSize = fit(label.givenName, 70, 51);
+        const givenSize = fit(label.givenName, 70 * scale, 51 * scale);
         ctx.font = `1000 ${givenSize}px "Segoe UI", Arial, sans-serif`;
         ctx.strokeText(label.givenName, 0, 0);
         ctx.fillText(label.givenName, 0, 0);
@@ -2220,290 +2202,48 @@ function createFairWheelFaceTexture(mode = 'student') {
 
     ctx.beginPath();
     ctx.arc(
-      center + Math.cos(mid) * (radius - 14),
-      center + Math.sin(mid) * (radius - 14),
-      12, 0, Math.PI * 2
+      center + Math.cos(mid) * (faceRadius - 10),
+      center + Math.sin(mid) * (faceRadius - 10),
+      6.5, 0, Math.PI * 2
     );
     ctx.fillStyle = '#fff0ad';
     ctx.fill();
   }
 
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
-  texture.magFilter = THREE.LinearFilter;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.generateMipmaps = true;
-  texture.needsUpdate = true;
-  return trackFairWheelResource(texture, 'textures');
+  // Tạo độ bóng nhẹ cho mặt đĩa vòng quay.
+  const sheen = ctx.createRadialGradient(center * 0.85, center * 0.78, faceRadius * 0.08, center, center, faceRadius);
+  sheen.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+  sheen.addColorStop(0.55, 'rgba(255, 255, 255, 0)');
+  sheen.addColorStop(1, 'rgba(18, 4, 12, 0.24)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 0, size, size);
+  ctx.restore();
+
+  // Vòng viền vàng trong.
+  ctx.beginPath();
+  ctx.arc(center, center, faceRadius - 20, 0, Math.PI * 2);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(255, 232, 162, 0.55)';
+  ctx.stroke();
+
+  return canvas;
 }
 
-function createFairWheel3D() {
-  if (!fairWheel || !fairWheel.isConnected) return;
-
-  const wheelRadius = 4.18;
-  const wheelDepth = 0.48;
-
-  fairWheelRenderer = new THREE.WebGLRenderer({
-    canvas: fairWheel,
-    alpha: true,
-    antialias: true,
-    powerPreference: 'high-performance',
-    preserveDrawingBuffer: false
-  });
-  fairWheelRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.25));
-  fairWheelRenderer.setSize(1024, 1024, false);
-  fairWheelRenderer.outputColorSpace = THREE.SRGBColorSpace;
-  fairWheelRenderer.toneMapping = THREE.ACESFilmicToneMapping;
-  fairWheelRenderer.toneMappingExposure = 1.16;
-  fairWheelRenderer.setClearColor(0x000000, 0);
-  fairWheelRenderer.shadowMap.enabled = true;
-  fairWheelRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-  fairWheelScene = new THREE.Scene();
-  fairWheelCamera = new THREE.PerspectiveCamera(33, 1, 0.1, 80);
-  fairWheelCamera.position.set(0, -0.15, 18.6);
-  fairWheelCamera.lookAt(0, 0, 0);
-
-  fairWheelScene.add(new THREE.HemisphereLight(0xfff1c7, 0x32151d, 1.45));
-  const key = new THREE.DirectionalLight(0xffefc5, 3.3);
-  key.position.set(-4.8, 6.4, 9);
-  key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
-  key.shadow.bias = -0.00018;
-  fairWheelScene.add(key);
-
-  const fill = new THREE.DirectionalLight(0x8aaaff, 0.72);
-  fill.position.set(5.5, -4, 5);
-  fairWheelScene.add(fill);
-
-  const warm = new THREE.PointLight(0xffad42, 42, 18, 1.8);
-  warm.position.set(-3.6, 2.8, 4.8);
-  fairWheelScene.add(warm);
-  const cool = new THREE.PointLight(0xffe9b3, 18, 15, 1.8);
-  cool.position.set(4.2, 3.6, 3.8);
-  fairWheelScene.add(cool);
-
-  const wheelRoot = new THREE.Group();
-  wheelRoot.rotation.x = -0.035;
-  fairWheelRoot = wheelRoot;
-  fairWheelScene.add(wheelRoot);
-
-  const sideMaterial = trackFairWheelResource(new THREE.MeshPhysicalMaterial({
-    color: 0xb77a22,
-    metalness: 0.88,
-    roughness: 0.22,
-    clearcoat: 0.8,
-    clearcoatRoughness: 0.16
-  }), 'materials');
-
-  const bodyGeometry = trackFairWheelResource(
-    new THREE.CylinderGeometry(wheelRadius, wheelRadius, wheelDepth, 160, 1, false),
-    'geometries'
-  );
-  bodyGeometry.rotateX(Math.PI / 2);
-  const body = new THREE.Mesh(bodyGeometry, [sideMaterial, sideMaterial, sideMaterial]);
-  body.castShadow = true;
-  body.receiveShadow = true;
-  wheelRoot.add(body);
-
-  const faceTexture = createFairWheelFaceTexture();
-  const faceMaterial = trackFairWheelResource(new THREE.MeshPhysicalMaterial({
-    map: faceTexture,
-    roughness: 0.46,
-    metalness: 0.08,
-    clearcoat: 0.42,
-    clearcoatRoughness: 0.22
-  }), 'materials');
-
-  const faceGeometry = trackFairWheelResource(
-    new THREE.CircleGeometry(wheelRadius - 0.055, 160),
-    'geometries'
-  );
-  const face = new THREE.Mesh(faceGeometry, faceMaterial);
-  face.position.z = wheelDepth / 2 + 0.008;
-  face.receiveShadow = true;
-  fairWheelFaceMesh = face;
-  wheelRoot.add(face);
-
-  const goldMaterial = trackFairWheelResource(new THREE.MeshPhysicalMaterial({
-    color: 0xf7c75f,
-    metalness: 0.9,
-    roughness: 0.19,
-    clearcoat: 1,
-    clearcoatRoughness: 0.12
-  }), 'materials');
-
-  const outerRim = new THREE.Mesh(
-    trackFairWheelResource(new THREE.TorusGeometry(wheelRadius + 0.015, 0.145, 24, 192), 'geometries'),
-    goldMaterial
-  );
-  outerRim.position.z = wheelDepth / 2 + 0.035;
-  outerRim.castShadow = true;
-  wheelRoot.add(outerRim);
-
-  const innerRim = new THREE.Mesh(
-    trackFairWheelResource(new THREE.TorusGeometry(wheelRadius - 0.19, 0.034, 14, 160), 'geometries'),
-    goldMaterial
-  );
-  innerRim.position.z = wheelDepth / 2 + 0.025;
-  wheelRoot.add(innerRim);
-
-  const ledGeometry = trackFairWheelResource(new THREE.SphereGeometry(0.066, 18, 14), 'geometries');
-  const ledMaterial = trackFairWheelResource(new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    emissive: 0xffdc85,
-    emissiveIntensity: 1.1,
-    roughness: 0.22,
-    metalness: 0.12
-  }), 'materials');
-  fairWheelLedMesh = new THREE.InstancedMesh(ledGeometry, ledMaterial, 72);
-  const dummy = new THREE.Object3D();
-  const ledColors = [0xfff1bf, 0xffc24a, 0xffffff, 0xff8f64];
-  for (let i = 0; i < 72; i++) {
-    const a = i / 72 * TAU;
-    dummy.position.set(
-      Math.cos(a) * (wheelRadius + 0.12),
-      Math.sin(a) * (wheelRadius + 0.12),
-      wheelDepth / 2 + 0.08
-    );
-    dummy.updateMatrix();
-    fairWheelLedMesh.setMatrixAt(i, dummy.matrix);
-    fairWheelLedMesh.setColorAt(i, new THREE.Color(ledColors[i % ledColors.length]));
+function getFairWheelOffscreenCanvas(mode = 'student') {
+  if (!fairWheelOffscreenCache[mode]) {
+    fairWheelOffscreenCache[mode] = buildFairWheelOffscreenCanvas(mode);
   }
-  fairWheelLedMesh.instanceMatrix.needsUpdate = true;
-  if (fairWheelLedMesh.instanceColor) fairWheelLedMesh.instanceColor.needsUpdate = true;
-  fairWheelLedMesh.castShadow = true;
-  wheelRoot.add(fairWheelLedMesh);
-
-  const hubGeometry = trackFairWheelResource(
-    new THREE.CylinderGeometry(0.69, 0.69, 0.42, 64),
-    'geometries'
-  );
-  hubGeometry.rotateX(Math.PI / 2);
-  const hub = new THREE.Mesh(hubGeometry, goldMaterial);
-  hub.position.z = wheelDepth / 2 + 0.12;
-  hub.castShadow = true;
-  wheelRoot.add(hub);
-
-  const hubFace = new THREE.Mesh(
-    trackFairWheelResource(new THREE.CircleGeometry(0.54, 64), 'geometries'),
-    trackFairWheelResource(new THREE.MeshStandardMaterial({
-      color: 0xffedb0,
-      metalness: 0.52,
-      roughness: 0.2,
-      emissive: 0x633310,
-      emissiveIntensity: 0.14
-    }), 'materials')
-  );
-  hubFace.position.z = wheelDepth / 2 + 0.345;
-  wheelRoot.add(hubFace);
-
-  const hubTextCanvas = document.createElement('canvas');
-  hubTextCanvas.width = 512;
-  hubTextCanvas.height = 256;
-  const hctx = hubTextCanvas.getContext('2d');
-  hctx.clearRect(0, 0, 512, 256);
-  hctx.fillStyle = '#7a241c';
-  hctx.font = '1000 108px "Segoe UI", Arial, sans-serif';
-  hctx.textAlign = 'center';
-  hctx.textBaseline = 'middle';
-  hctx.fillText('TẾT', 256, 132);
-  const hubTexture = trackFairWheelResource(new THREE.CanvasTexture(hubTextCanvas), 'textures');
-  hubTexture.colorSpace = THREE.SRGBColorSpace;
-  hubTexture.anisotropy = Math.min(16, fairWheelRenderer.capabilities.getMaxAnisotropy());
-  const hubText = new THREE.Mesh(
-    trackFairWheelResource(new THREE.CircleGeometry(0.42, 64), 'geometries'),
-    trackFairWheelResource(new THREE.MeshBasicMaterial({
-      map: hubTexture,
-      transparent: true,
-      depthWrite: false,
-      toneMapped: false
-    }), 'materials')
-  );
-  hubText.position.z = wheelDepth / 2 + 0.365;
-  wheelRoot.add(hubText);
-
-  const halo = new THREE.Mesh(
-    trackFairWheelResource(new THREE.TorusGeometry(0.85, 0.026, 12, 96), 'geometries'),
-    goldMaterial
-  );
-  halo.position.z = wheelDepth / 2 + 0.17;
-  wheelRoot.add(halo);
-
-  const standMaterial = trackFairWheelResource(new THREE.MeshPhysicalMaterial({
-    color: 0x7b2026,
-    metalness: 0.45,
-    roughness: 0.34,
-    clearcoat: 0.45
-  }), 'materials');
-  const stand = new THREE.Group();
-  const postGeometry = trackFairWheelResource(new THREE.CylinderGeometry(0.19, 0.25, 1.7, 32), 'geometries');
-  const post = new THREE.Mesh(postGeometry, standMaterial);
-  post.position.set(0, -5.2, -0.05);
-  post.castShadow = true;
-  stand.add(post);
-  const foot = new THREE.Mesh(
-    trackFairWheelResource(new THREE.BoxGeometry(2.4, 0.26, 0.82), 'geometries'),
-    goldMaterial
-  );
-  foot.position.set(0, -6.05, -0.04);
-  foot.castShadow = true;
-  stand.add(foot);
-  // Keep the support stand stationary while the prize disc spins.
-  fairWheelScene.add(stand);
-  fairWheel.style.transition = 'none';
-  fairWheel.style.transform = 'none';
-
-  const resizeFair3DWheel = () => {
-    if (!fairWheelRenderer || !fairWheel.isConnected) return;
-    const width = Math.max(1, fairWheel.clientWidth);
-    const height = Math.max(1, fairWheel.clientHeight);
-    fairWheelRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.25));
-    fairWheelRenderer.setSize(width, height, false);
-    fairWheelCamera.aspect = width / height;
-    fairWheelCamera.updateProjectionMatrix();
-  };
-  resizeFair3DWheel();
-  if (window.ResizeObserver) {
-    const observer = new ResizeObserver(resizeFair3DWheel);
-    observer.observe(fairWheel);
-    fairWheel3DResources.observer = observer;
-  } else {
-    window.addEventListener('resize', resizeFair3DWheel, { passive: true });
-  }
-
-  let lastDraw = 0;
-  const renderWheel = now => {
-    if (!fairWheelRenderer || !fairWheel.isConnected) {
-      cancelAnimationFrame(fairWheelAnimationFrame);
-      fairWheelAnimationFrame = 0;
-      if (fairWheel3DResources.observer) fairWheel3DResources.observer.disconnect();
-      fairWheel3DResources.geometries.forEach(g => g.dispose());
-      fairWheel3DResources.materials.forEach(m => m.dispose());
-      fairWheel3DResources.textures.forEach(t => t.dispose());
-      fairWheelRenderer.dispose();
-      fairWheelRenderer = null;
-      return;
-    }
-    if (now - lastDraw > 32) {
-      const t = now * 0.001;
-      for (let i = 0; i < 72; i++) {
-        const pulse = 0.52 + 0.48 * (0.5 + 0.5 * Math.sin(t * 3.4 - i * 0.39));
-        const color = new THREE.Color(ledColors[i % ledColors.length]);
-        color.multiplyScalar(0.76 + pulse * 0.48);
-        fairWheelLedMesh.setColorAt(i, color);
-      }
-      if (fairWheelLedMesh.instanceColor) fairWheelLedMesh.instanceColor.needsUpdate = true;
-      fairWheelRenderer.render(fairWheelScene, fairWheelCamera);
-      lastDraw = now;
-    }
-    fairWheelAnimationFrame = requestAnimationFrame(renderWheel);
-  };
-  fairWheelAnimationFrame = requestAnimationFrame(renderWheel);
+  return fairWheelOffscreenCache[mode];
 }
 
-createFairWheel3D();
+function renderFairWheelFromCache(mode = 'student') {
+  if (!fairWheel || !fairWheelCtx) return;
+  const offscreen = getFairWheelOffscreenCanvas(mode);
+  fairWheelCtx.clearRect(0, 0, fairWheel.width, fairWheel.height);
+  fairWheelCtx.drawImage(offscreen, 0, 0, fairWheel.width, fairWheel.height);
+}
+
+renderFairWheelFromCache('student');
 
 // ===== HIỆU ỨNG TIM TÍM + GIẤY MÀU BẮN TỪ HAI BÊN KHI CÓ NGƯỜI TRÚNG =====
 const fairCelebrationCanvas = document.getElementById('fair-celebration-canvas');
@@ -2565,10 +2305,10 @@ function drawFairHeart(ctx, size) {
 function launchFairWinnerCelebration() {
   if (fairCelebrationFrame) cancelAnimationFrame(fairCelebrationFrame);
   fairCelebrationParticles = [];
-  // Hai luồng bắn đồng thời từ mép trái và mép phải, gồm nhiều tim tím và giấy màu.
+  // Hai luồng bắn đồng thời từ mép trái và mép phải, tổng 30 hạt tim tím và giấy màu cho nhẹ máy.
   for (const side of ['left', 'right']) {
-    for (let i = 0; i < 78; i++) {
-      fairCelebrationParticles.push(makeFairCelebrationParticle(side, i < 48 ? 'heart' : 'paper'));
+    for (let i = 0; i < 15; i++) {
+      fairCelebrationParticles.push(makeFairCelebrationParticle(side, i < 9 ? 'heart' : 'paper'));
     }
   }
 
@@ -2673,16 +2413,33 @@ function playFairWheelTick(angularSpeed) {
 }
 
 function readFairWheelRotation() {
-  // Convert Three.js counter-clockwise rotation to the old clockwise ticker convention.
-  return fairWheelRoot ? -THREE.MathUtils.radToDeg(fairWheelRoot.rotation.z) : 0;
+  if (!fairWheel) return 0;
+  const transform = window.getComputedStyle(fairWheel).transform;
+  if (!transform || transform === 'none') return 0;
+  const match = transform.match(/matrix\(([^)]+)\)/);
+  if (!match) return 0;
+  const parts = match[1].split(',');
+  const a = parseFloat(parts[0]);
+  const b = parseFloat(parts[1]);
+  return Number.isFinite(a) && Number.isFinite(b) ? Math.atan2(b, a) * (180 / Math.PI) : 0;
 }
 
+let fairLastTickAt = 0;
 function flickFairWheelPointer(angularSpeed) {
+  const now = performance.now();
+  if (now - fairLastTickAt < 30) return;
+  fairLastTickAt = now;
   if (fairWheelPointer) {
-    fairWheelPointer.classList.remove('tick');
-    // Đặt lại animation để kim bật rõ ở mỗi vạch, kể cả khi quay rất nhanh.
-    void fairWheelPointer.offsetWidth;
-    fairWheelPointer.classList.add('tick');
+    if (typeof fairWheelPointer.animate === 'function') {
+      fairWheelPointer.animate([
+        { transform: 'translateX(-50%) rotate(0deg)' },
+        { transform: 'translateX(-50%) rotate(-17deg)', offset: 0.27 },
+        { transform: 'translateX(-50%) rotate(7deg)', offset: 0.62 },
+        { transform: 'translateX(-50%) rotate(0deg)' }
+      ], { duration: 105, easing: 'cubic-bezier(.18,.72,.28,1)' });
+    } else {
+      fairWheelPointer.classList.add('tick');
+    }
   }
   playFairWheelTick(angularSpeed);
 }
@@ -2703,13 +2460,12 @@ function startFairWheelTicker() {
     fairTickerLastRawAngle = rawAngle;
     fairTickerUnwrappedAngle += delta;
 
-    const currentSector = Math.round(-fairTickerUnwrappedAngle / fairWheelStepDeg);
+    const currentSector = Math.round(fairTickerUnwrappedAngle / fairWheelStepDeg);
     const crossedSectors = currentSector - fairTickerLastSector;
     if (crossedSectors !== 0) {
-      const count = Math.min(4, Math.abs(crossedSectors));
       const elapsed = Math.max(1, now - lastFrameTime) / 1000;
       const angularSpeed = Math.abs(delta) / elapsed;
-      for (let i = 0; i < count; i++) flickFairWheelPointer(angularSpeed);
+      flickFairWheelPointer(angularSpeed);
       fairTickerLastSector = currentSector;
     }
     lastFrameTime = now;
@@ -2730,7 +2486,48 @@ if (fairWheelPointer) {
 // Không để thao tác trên bảng chào tác động tới chuột điều khiển camera của game.
 ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach(type => fairWelcome.addEventListener(type, e => e.stopPropagation()));
 
+function clearFairSpinTimers() {
+  if (fairSpinTimeout) {
+    clearTimeout(fairSpinTimeout);
+    fairSpinTimeout = 0;
+  }
+  if (fairTransitionCleanup) {
+    fairTransitionCleanup();
+    fairTransitionCleanup = null;
+  }
+}
+
+function runFairWheelTransformStep(targetAngle, durationSec, easing, onDone) {
+  clearFairSpinTimers();
+  if (!fairWheel || !fairWheelSpinning) {
+    onDone();
+    return;
+  }
+
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    clearFairSpinTimers();
+    onDone();
+  };
+
+  const onTransitionEnd = e => {
+    if (e.target === fairWheel && e.propertyName === 'transform') finish();
+  };
+  fairWheel.addEventListener('transitionend', onTransitionEnd);
+  fairTransitionCleanup = () => fairWheel.removeEventListener('transitionend', onTransitionEnd);
+
+  fairWheel.style.transition = `transform ${durationSec.toFixed(3)}s ${easing}`;
+  requestAnimationFrame(() => {
+    if (!fairWheelSpinning || finished) return;
+    fairWheel.style.transform = `rotate(${targetAngle}deg)`;
+  });
+  fairSpinTimeout = window.setTimeout(finish, Math.round(durationSec * 1000) + 140);
+}
+
 function switchWheelToDifficultyMode() {
+  clearFairSpinTimers();
   fairWheelMode = 'difficulty';
   fairWheelCompleted = false;
   fairWheelSpinning = false;
@@ -2740,11 +2537,10 @@ function switchWheelToDifficultyMode() {
   fairWheelStep = TAU / count;
   fairWheelStepDeg = 360 / count;
 
-  if (fairWheelRoot) fairWheelRoot.rotation.z = 0;
-  if (fairWheelFaceMesh) {
-    const newTex = createFairWheelFaceTexture('difficulty');
-    fairWheelFaceMesh.material.map = newTex;
-    fairWheelFaceMesh.material.needsUpdate = true;
+  if (fairWheel) {
+    fairWheel.style.transition = 'none';
+    fairWheel.style.transform = 'rotate(0deg)';
+    renderFairWheelFromCache('difficulty');
   }
 
   fairWelcomeKicker.textContent = '🎯 Đêm hội xuân 2027 • Bước 2/2';
@@ -2764,6 +2560,56 @@ fairDifficultyBtn.addEventListener('click', () => {
   if (fairWheelMode !== 'student' || !fairWheelCompleted) return;
   switchWheelToDifficultyMode();
 });
+
+function finalizeFairWheelSpin() {
+  if (fairWheel) {
+    fairWheel.style.transition = 'none';
+    fairWheel.style.transform = `rotate(${fairFinalRotation}deg)`;
+  }
+  fairWheelPhase = 'done';
+  fairWheelSpinning = false;
+  fairWheelCompleted = true;
+  if (fairTickerFrame) cancelAnimationFrame(fairTickerFrame);
+  fairTickerFrame = 0;
+  launchFairWinnerCelebration();
+
+  if (fairWheelMode === 'student') {
+    fairSelectedStudent = fairStudents[fairSelectedIndex];
+    fairWheelStatus.innerHTML = `🎉 Chúc mừng <b>${fairSelectedStudent}</b>!<br>Tiếp theo, hãy quay vòng quay chọn độ khó câu hỏi.`;
+    fairSpinBtn.textContent = '✓ ĐÃ CHỌN TÊN';
+    fairDifficultyBtn.classList.add('visible');
+    fairDifficultyBtn.focus({ preventScroll: true });
+  } else {
+    fairSelectedDifficulty = fairDifficulties[fairSelectedIndex];
+    window.__fairPlayerState = {
+      studentName: fairSelectedStudent,
+      difficulty: fairSelectedDifficulty.id,
+      difficultyLabel: fairSelectedDifficulty.label,
+      askBeforeAction: true
+    };
+    let fairRound = null;
+    if (window.CauHoi300 && typeof window.CauHoi300.startRound === 'function') {
+      try {
+        fairRound = window.CauHoi300.startRound(fairSelectedStudent, fairSelectedDifficulty.id, { source: 'wheel' });
+        window.__fairPlayerState = window.CauHoi300.savePlayerState(fairRound, { askBeforeAction: true });
+      } catch (err) {
+        console.warn('Không tạo được lượt câu hỏi:', err);
+        fairRound = null;
+      }
+    }
+    try {
+      localStorage.setItem('fair_player_state', JSON.stringify(window.__fairPlayerState));
+    } catch (e) {}
+    const fairQuestionNote = fairRound
+      ? '<br>🎟️ ' + window.CauHoi300.formatSummary(fairRound)
+      : '<br>⚠️ Chưa nạp được ngân hàng 300 câu, game sẽ dùng câu hỏi mặc định.';
+    fairWheelStatus.innerHTML = `🏆 <b>${fairSelectedStudent}</b> • Độ khó: <b>${fairSelectedDifficulty.label}</b>` + fairQuestionNote;
+    fairSpinBtn.textContent = '✓ ĐÃ CHỌN ĐỘ KHÓ';
+    fairEnterBtn.classList.add('visible');
+    fairEnterBtn.disabled = false;
+    fairEnterBtn.focus({ preventScroll: true });
+  }
+}
 
 fairSpinBtn.addEventListener('click', () => {
   if (fairWheelSpinning || fairWheelCompleted) return;
@@ -2785,99 +2631,39 @@ fairSpinBtn.addEventListener('click', () => {
   const gentleOvershoot = (fairWheelMode === 'student' ? 4.7 : 14.0) + Math.random() * 0.9;
   const preStopRotation = fairFinalRotation + gentleOvershoot;
   const spinDuration = (fairWheelMode === 'student' ? 7.5 : 5.8) + Math.random() * 0.6;
-  if (fairSpinAnimationFrame) cancelAnimationFrame(fairSpinAnimationFrame);
-  const startAngle = readFairWheelRotation();
-  const spinStart = performance.now();
-  const spinMs = spinDuration * 1000;
-  const easeOut = t => 1 - Math.pow(1 - t, 3);
 
-  const animateSpin = now => {
-    if (!fairWheelRoot || !fairWheelSpinning) {
-      fairSpinAnimationFrame = 0;
-      return;
-    }
-    const t = Math.min(1, (now - spinStart) / spinMs);
-    const angle = startAngle + (preStopRotation - startAngle) * easeOut(t);
-    fairWheelRoot.rotation.z = -THREE.MathUtils.degToRad(angle);
-    if (t < 1) {
-      fairSpinAnimationFrame = requestAnimationFrame(animateSpin);
-      return;
-    }
-
-    fairWheelPhase = 'settling';
-    const settleStart = performance.now();
-    const settleMs = 760;
-    const settle = now2 => {
-      if (!fairWheelRoot || !fairWheelSpinning) {
-        fairSpinAnimationFrame = 0;
-        return;
-      }
-      const p = Math.min(1, (now2 - settleStart) / settleMs);
-      const smooth = 1 - Math.pow(1 - p, 3);
-      const finalAngle = preStopRotation + (fairFinalRotation - preStopRotation) * smooth;
-      fairWheelRoot.rotation.z = -THREE.MathUtils.degToRad(finalAngle);
-      if (p < 1) {
-        fairSpinAnimationFrame = requestAnimationFrame(settle);
-        return;
-      }
-
-      fairWheelRoot.rotation.z = -THREE.MathUtils.degToRad(fairFinalRotation);
-      fairSpinAnimationFrame = 0;
-      fairWheelPhase = 'done';
-      fairWheelSpinning = false;
-      fairWheelCompleted = true;
-      if (fairTickerFrame) cancelAnimationFrame(fairTickerFrame);
-      fairTickerFrame = 0;
-      launchFairWinnerCelebration();
-
-      if (fairWheelMode === 'student') {
-        fairSelectedStudent = fairStudents[fairSelectedIndex];
-        fairWheelStatus.innerHTML = `🎉 Chúc mừng <b>${fairSelectedStudent}</b>!<br>Tiếp theo, hãy quay vòng quay chọn độ khó câu hỏi.`;
-        fairSpinBtn.textContent = '✓ ĐÃ CHỌN TÊN';
-        fairDifficultyBtn.classList.add('visible');
-        fairDifficultyBtn.focus({ preventScroll: true });
-      } else {
-        fairSelectedDifficulty = fairDifficulties[fairSelectedIndex];
-        window.__fairPlayerState = {
-          studentName: fairSelectedStudent,
-          difficulty: fairSelectedDifficulty.id,
-          difficultyLabel: fairSelectedDifficulty.label,
-          askBeforeAction: true
-        };
-        let fairRound = null;
-        if (window.CauHoi300 && typeof window.CauHoi300.startRound === 'function') {
-          try {
-            fairRound = window.CauHoi300.startRound(fairSelectedStudent, fairSelectedDifficulty.id, { source: 'wheel' });
-            window.__fairPlayerState = window.CauHoi300.savePlayerState(fairRound, { askBeforeAction: true });
-          } catch (err) {
-            console.warn('Không tạo được lượt câu hỏi:', err);
-            fairRound = null;
-          }
-        }
-        try {
-          localStorage.setItem('fair_player_state', JSON.stringify(window.__fairPlayerState));
-        } catch (e) {}
-        const fairQuestionNote = fairRound
-          ? '<br>🎟️ ' + window.CauHoi300.formatSummary(fairRound)
-          : '<br>⚠️ Chưa nạp được ngân hàng 300 câu, game sẽ dùng câu hỏi mặc định.';
-        fairWheelStatus.innerHTML = `🏆 <b>${fairSelectedStudent}</b> • Độ khó: <b>${fairSelectedDifficulty.label}</b>` + fairQuestionNote;
-        fairSpinBtn.textContent = '✓ ĐÃ CHỌN ĐỘ KHÓ';
-        fairEnterBtn.classList.add('visible');
-        fairEnterBtn.disabled = false;
-        fairEnterBtn.focus({ preventScroll: true });
-      }
-    };
-    fairSpinAnimationFrame = requestAnimationFrame(settle);
-  };
+  if (fairWheel) {
+    fairWheel.style.transition = 'none';
+    fairWheel.style.transform = 'rotate(0deg)';
+    void fairWheel.offsetWidth;
+  }
 
   startFairWheelTicker();
-  fairSpinAnimationFrame = requestAnimationFrame(animateSpin);
+  runFairWheelTransformStep(preStopRotation, spinDuration, 'cubic-bezier(.10,.78,.12,1)', () => {
+    if (!fairWheelSpinning) return;
+    fairWheelPhase = 'settling';
+    runFairWheelTransformStep(fairFinalRotation, 0.72, 'cubic-bezier(.22,.61,.36,1)', () => {
+      if (!fairWheelSpinning) return;
+      finalizeFairWheelSpin();
+    });
+  });
 });
 
-fairEnterBtn.disabled = true;
-fairEnterBtn.addEventListener('click', () => {
-  if (fairWheelMode !== 'difficulty' || !fairWheelCompleted || window.__fairStarted) return;
+function closeFairWelcomeAndEnter3D() {
+  if (window.__fairStarted) return;
   window.__fairStarted = true;
+  clearFairSpinTimers();
+  if (fairTickerFrame) {
+    cancelAnimationFrame(fairTickerFrame);
+    fairTickerFrame = 0;
+  }
+  if (fairCelebrationFrame) {
+    cancelAnimationFrame(fairCelebrationFrame);
+    fairCelebrationFrame = 0;
+  }
+  fairCelebrationParticles = [];
+  fairCelebrationCtx.clearRect(0, 0, fairCelebrationWidth, fairCelebrationHeight);
+
   const hudStudent = document.getElementById('hud-student');
   const hudDiff = document.getElementById('hud-diff');
   const playerBadge = document.getElementById('player-badge');
@@ -2885,15 +2671,21 @@ fairEnterBtn.addEventListener('click', () => {
   if (hudDiff && fairSelectedDifficulty) hudDiff.textContent = fairSelectedDifficulty.label;
   if (playerBadge) playerBadge.style.display = 'block';
 
-  // Bắt đầu nhạc sau thao tác xác nhận vào hội chợ của người chơi.
-  musicAuto = false;
-  window.removeEventListener('pointerdown', musicFirst);
-  window.removeEventListener('keydown', musicFirst);
-  mOn.checked = true;
-  musicStart();
+  // Bắt đầu nhạc nền Tết khi người chơi bấm "Vào Hội Chợ 3D" (âm lượng ~40%).
+  if (window.TetMusic) window.TetMusic.start(0.4);
   Object.keys(keys).forEach(k => { keys[k] = false; });
+
+  // Bật lại ngay vòng lặp render 3D đầy đủ GTAO + Bloom + MSAA + ánh sáng + đổ bóng.
+  resumeFairRenderLoop();
+
   fairWelcome.classList.add('leaving');
   window.setTimeout(() => fairWelcome.remove(), 650);
+}
+
+fairEnterBtn.disabled = true;
+fairEnterBtn.addEventListener('click', () => {
+  if (fairWheelMode !== 'difficulty' || !fairWheelCompleted || window.__fairStarted) return;
+  closeFairWelcomeAndEnter3D();
 });
 
 
@@ -2922,11 +2714,16 @@ function resolveCollisions() {
 const AXIS_Z = new THREE.Vector3(0, 0, 1), armQ = new THREE.Quaternion(), armPose = new THREE.Quaternion();
 const angDiff = (a, b) => ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
 
-// ===== TRÒ CHƠI Ở CÁC QUẦY (tách từ file game: Đua Vịt, Bắn Bóng, Đua Ngựa) =====
+// ===== TRÒ CHƠI Ở CÁC QUẦY =====
+// 3 quầy chính (Vịt / Bắn Bóng / Ngựa) mở file game riêng; 3 quầy tượng trưng
+// (Nặn Tò He / Bốc Đũa / Vòng Quay) chạy bảng câu hỏi + hoạt ảnh ngay trong trang.
 const GAME_STALLS = [
   { name: 'Đua Vịt', file: 'game-duck.html', stall: 'duck', x: -9.5, z: -10 },
   { name: 'Bắn Bóng', file: 'game-shoot.html', stall: 'shoot', x: 0, z: -12 },
-  { name: 'Đua Ngựa', file: 'game-horse.html', stall: 'horse', x: 9.5, z: -10 }
+  { name: 'Đua Ngựa', file: 'game-horse.html', stall: 'horse', x: 9.5, z: -10 },
+  { name: 'Nặn Tò He', stall: 'tohe', x: -6.0, z: 3.5 },
+  { name: 'Bốc Đũa May Mắn', stall: 'dua', x: -6.0, z: -4.2 },
+  { name: 'Vòng Quay May Mắn', stall: 'wheel', x: 6.0, z: 10.6 }
 ];
 const gamePrompt = document.createElement('div');
 gamePrompt.style.cssText = 'position:fixed;bottom:200px;left:50%;transform:translateX(-50%);z-index:11;display:none;padding:10px 22px;border-radius:12px;border:2px solid #ffd166;background:rgba(75,10,20,.94);color:#fff3c4;font:700 16px Arial,sans-serif;cursor:pointer;box-shadow:0 6px 24px #0008';
@@ -2934,6 +2731,35 @@ document.body.appendChild(gamePrompt);
 const gameOverlay = document.createElement('div');
 gameOverlay.style.cssText = 'position:fixed;inset:0;z-index:100;display:none;background:#000';
 document.body.appendChild(gameOverlay);
+
+// ===== LUẬT MỖI LƯỢT CHỈ CHƠI 1 GIAN HÀNG =====
+const fairNotice = document.createElement('div');
+fairNotice.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:120;display:none;max-width:min(680px,92vw);padding:14px 22px;border-radius:14px;border:2px solid #ffd166;background:rgba(120,15,25,.96);color:#fff3c4;font:700 16px/1.4 Arial,sans-serif;text-align:center;box-shadow:0 10px 34px #000a';
+document.body.appendChild(fairNotice);
+let fairNoticeTimer = 0;
+function showFairNotice(msg) {
+  fairNotice.textContent = msg;
+  fairNotice.style.display = 'block';
+  clearTimeout(fairNoticeTimer);
+  fairNoticeTimer = setTimeout(() => { fairNotice.style.display = 'none'; }, 4500);
+}
+function fairCompletedStallInfo() {
+  let stall = null, name = '';
+  try {
+    if (window.CauHoi300 && window.CauHoi300.getProgress) {
+      const p = window.CauHoi300.getProgress();
+      if (p && p.completedStall) { stall = p.completedStall; name = p.completedStallName || ''; }
+    }
+    if (!stall && window.__fairCompletedStall) { stall = window.__fairCompletedStall; name = window.__fairCompletedStallName || ''; }
+  } catch (err) {}
+  if (stall) {
+    const g = GAME_STALLS.find(x => x.stall === stall);
+    if (g) name = g.name;
+    else if (!name && window.CauHoi300 && window.CauHoi300.stallName) name = window.CauHoi300.stallName(stall);
+  }
+  return { stall, name };
+}
+
 let gameNearby = null, gameWasMusic = false;
 function updateGamePrompt() {
   if (window.__gameOpen) return;
@@ -2944,8 +2770,15 @@ function updateGamePrompt() {
 }
 function openGame(g) {
   if (window.__gameOpen) return;
+  // LUẬT MỖI LƯỢT CHỈ CHƠI 1 GIAN HÀNG: khóa không cho chơi quầy thứ 2 trong cùng lượt.
+  const doneStall = fairCompletedStallInfo();
+  if (doneStall.stall && g.stall !== doneStall.stall) {
+    showFairNotice('Bạn đã hoàn thành lượt chơi tại quầy ' + (doneStall.name || 'đã chọn') + ' rồi! Hãy quay lại chọn học sinh tiếp theo');
+    return;
+  }
   window.__gameOpen = true; gamePrompt.style.display = 'none'; greetingBox.classList.remove('active');
-  gameWasMusic = Music.on; if (Music.on) { musicStop(); mOn.checked = false; }
+  Object.keys(keys).forEach(k => { keys[k] = false; });
+  gameWasMusic = !!(window.TetMusic && window.TetMusic.playing); if (gameWasMusic) window.TetMusic.stop();
 
   const state = window.__fairPlayerState || {
     studentName: fairSelectedStudent || 'Khách Tham Quan',
@@ -2972,6 +2805,8 @@ function openGame(g) {
     console.warn('Không lấy được câu hỏi cho quầy:', err);
     questions = [];
   }
+  // 3 quầy tượng trưng không có file game: mở bảng câu hỏi + hoạt ảnh ngay trong trang.
+  if (!g.file) { openFairMiniGame(g, state, questions); return; }
   const params = new URLSearchParams({
     student: state.studentName,
     difficulty: state.difficulty,
@@ -2997,30 +2832,493 @@ function openGame(g) {
     } catch (err) {}
   });
 }
+
+/* ===================================================================
+   3 QUẦY TƯỢNG TRƯNG (Nặn Tò He / Bốc Đũa / Vòng Quay May Mắn)
+   - Bấm E ở quầy -> mở bảng câu hỏi lớp 8 (chủ đề HIV/AIDS & ma túy học đường).
+   - Luật giống 3 gian hàng chính: 10 câu/lượt, mỗi câu đúng +10 điểm.
+   - Trả lời ĐÚNG -> hoạt ảnh kết quả đẹp + "+10 điểm"; SAI -> hoạt ảnh thất bại + "Thử lại (Retry)".
+   - Đủ 10/10 câu -> mở Bao Lì Xì Tết (theo điểm + độ khó) để kết thúc lượt.
+   =================================================================== */
+const FAIR_MINI_POINTS = 10;
+function fairMiniInjectStyles() {
+  if (document.getElementById('fairMiniStyles')) return;
+  const style = document.createElement('style');
+  style.id = 'fairMiniStyles';
+  style.textContent = `
+  .fairMiniRoot{position:absolute;inset:0;overflow:auto;display:grid;place-items:center;padding:16px;
+    background:radial-gradient(circle at 50% 12%,rgba(255,183,77,.20),transparent 42%),linear-gradient(160deg,#180b22,#340a1c 55%,#12091a)}
+  .fmCard{width:100%;max-width:620px;background:#fdf6e6;color:#1d1450;border:4px solid #1d1450;border-radius:22px;
+    box-shadow:0 10px 0 #1d1450,0 0 44px rgba(255,180,50,.28);padding:20px;outline:0}
+  .fmTop{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .fmBadge{background:#ff4fa3;color:#fff;border:3px solid #1d1450;border-radius:999px;padding:3px 14px;font-weight:800;font-size:.92rem}
+  .fmMeta{font-weight:700;font-size:.88rem;color:#5b3d8a}
+  .fmQ{font-size:1.32rem;line-height:1.35;margin:6px 0 14px}
+  .fmOpts{display:grid;gap:10px}
+  .fairMiniRoot .opt{display:flex;align-items:center;gap:12px;text-align:left;font:inherit;font-weight:700;font-size:1.02rem;
+    padding:9px 13px;border-radius:12px;border:3px solid #1d1450;background:#fff;color:#1d1450;box-shadow:0 4px 0 #1d1450;cursor:pointer}
+  .fairMiniRoot .opt:hover:not(:disabled){background:#ffe9a8}
+  .fairMiniRoot .opt:disabled{cursor:default}
+  .fairMiniRoot .opt.right{background:#9dffc4}
+  .fairMiniRoot .opt.wrong{background:#ff8a8a}
+  .fairMiniRoot .ltr{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#38bdf8;border:3px solid #1d1450;font-weight:800}
+  .fmTextarea{width:100%;box-sizing:border-box;padding:10px 12px;border:3px solid #1d1450;border-radius:12px;font:inherit;font-size:1rem;resize:vertical;background:#fff;color:#1d1450}
+  .fmVerdict{margin:12px 0 6px;font-size:1.28rem;font-weight:800}
+  .fmVerdict.good{color:#0b8a5f}.fmVerdict.bad{color:#d4202f}
+  .fmAns{font-weight:700;font-size:.97rem;line-height:1.45;background:#fff6d8;border:2px dashed #e6a400;border-radius:12px;padding:10px 12px;margin-bottom:12px}
+  .fmAnim{display:grid;place-items:center;min-height:172px;margin:4px 0 2px}
+  .fmAnimCap{margin-top:8px;font-weight:800;font-size:1.05rem;color:#7a0d1c}
+  .fmBtns{display:flex;gap:10px;flex-wrap:wrap}
+  .fmNext,.fmRetry{flex:1 1 160px;font:inherit;font-weight:800;font-size:1.08rem;padding:11px;border-radius:12px;border:3px solid #1d1450;cursor:pointer}
+  .fmNext{background:#ff4fa3;color:#fff;box-shadow:0 5px 0 #1d1450}
+  .fmRetry{background:#ffd23f;color:#1d1450;box-shadow:0 5px 0 #1d1450}
+  .fmNext:active,.fmRetry:active{transform:translateY(3px);box-shadow:0 2px 0 #1d1450}
+  @keyframes fmKnead{0%{transform:scale(.3) rotate(-25deg);opacity:0}45%{transform:scale(1.15) rotate(12deg)}70%{transform:scale(.94) rotate(-6deg)}100%{transform:scale(1) rotate(0);opacity:1}}
+  @keyframes fmWobbleBad{0%{transform:rotate(0)}20%{transform:rotate(-12deg) translateY(4px)}40%{transform:rotate(10deg)}60%{transform:rotate(-8deg) translateY(6px)}80%{transform:rotate(6deg)}100%{transform:rotate(0) translateY(8px)}}
+  .fmKnead{animation:fmKnead .9s cubic-bezier(.3,1.4,.5,1) both}
+  .fmWobbleBad{animation:fmWobbleBad .9s ease both}
+  @keyframes fmShake{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-5px) rotate(-3deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-4px) rotate(3deg)}}
+  @keyframes fmStickOut{0%{transform:translateY(80px);opacity:0}70%{transform:translateY(-8px)}100%{transform:translateY(0);opacity:1}}
+  .fmShake{animation:fmShake .5s ease-in-out 2}
+  .fmStickOut{animation:fmStickOut .75s .35s both cubic-bezier(.2,1.5,.5,1)}
+  .fmWheelWrap{position:relative;width:190px;height:190px}
+  .fmWheel{width:190px;height:190px;border-radius:50%;border:5px solid #1d1450;
+    background:conic-gradient(#ff4fa3 0 45deg,#ffd23f 45deg 90deg,#2ee6a6 90deg 135deg,#38bdf8 135deg 180deg,#b06bff 180deg 225deg,#ff8a3d 225deg 270deg,#ffe08a 270deg 315deg,#59c36a 315deg 360deg);
+    box-shadow:inset 0 0 0 8px rgba(255,255,255,.5),0 6px 0 #1d1450}
+  @keyframes fmSpin{from{transform:rotate(0deg)}to{transform:rotate(var(--fmSpinTo,1080deg))}}
+  .fmSpin{animation:fmSpin 1.7s cubic-bezier(.2,.7,.2,1) both}
+  .fmPointer{position:absolute;left:50%;top:-16px;transform:translateX(-50%);width:0;height:0;
+    border-left:13px solid transparent;border-right:13px solid transparent;border-top:26px solid #d4202f;filter:drop-shadow(0 3px 0 #1d1450);z-index:3}
+  .fmHub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;
+    background:radial-gradient(circle at 40% 35%,#ffe08a,#e6a400);border:3px solid #1d1450;display:grid;place-items:center;font-size:26px;font-weight:800;color:#7a0d1c;z-index:2}
+  .fmLixi{position:fixed;inset:0;z-index:130;display:grid;place-items:center;padding:18px;
+    background:radial-gradient(circle at 50% 28%,rgba(90,12,24,.96),rgba(12,3,10,.98))}
+  .fmLixiCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+  .fmLixiCard{position:relative;z-index:2;text-align:center;width:min(560px,92vw);padding:24px 28px 28px;border:3px solid #ffd166;border-radius:22px;background:linear-gradient(160deg,#7a0d1c,#40050f);box-shadow:0 18px 60px #000b,0 0 44px rgba(255,180,50,.35)}
+  .fmLixiTitle{margin:0 0 4px;color:#ffe08a;font-size:clamp(1.2rem,4vw,1.6rem)}
+  .fmLixiSub{margin:0 0 14px;color:#ffd7a1;font-size:.96rem}
+  .fmLixiEnv{display:flex;justify-content:center;margin:6px 0 16px}
+  .fmLixiEnvBody{position:relative;width:170px;height:228px;border-radius:16px;border:4px solid #ffd166;background:linear-gradient(160deg,#e63946,#b5172c);box-shadow:0 12px 30px #000a,inset 0 0 40px rgba(0,0,0,.25);display:grid;place-content:center;gap:8px;animation:lixiShake 1.1s ease-in-out infinite}
+  .fmLixiSeal{width:64px;height:64px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffe08a,#e6a400);color:#8a0d1c;font:800 32px/64px "Segoe UI",Arial;display:grid;place-items:center;box-shadow:0 0 18px rgba(255,209,102,.75)}
+  .fmLixiLabel{color:#fff3c4;font:800 15px/1 Arial,sans-serif;letter-spacing:2px}
+  .fmLixi.opened .fmLixiEnvBody{animation:lixiPop .6s ease forwards}
+  @keyframes lixiShake{0%,100%{transform:rotate(-4deg) translateY(0)}25%{transform:rotate(4deg) translateY(-3px)}50%{transform:rotate(-3deg) translateY(0)}75%{transform:rotate(3deg) translateY(-3px)}}
+  @keyframes lixiPop{0%{transform:scale(1)}60%{transform:scale(1.12) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+  .fmLixiOpen,.fmLixiEnd{font:800 18px Arial,sans-serif;border:2px solid #ffd166;border-radius:14px;padding:12px 26px;cursor:pointer;color:#fff}
+  .fmLixiOpen{background:linear-gradient(180deg,#ffcf4d,#e6a400);color:#8a0d1c;animation:lixiPulse 1.3s ease-in-out infinite}
+  .fmLixiEnd{background:linear-gradient(180deg,#b5172c,#7a0d1c)}
+  @keyframes lixiPulse{0%,100%{transform:scale(1);box-shadow:0 0 0 rgba(255,209,102,.6)}50%{transform:scale(1.045);box-shadow:0 0 22px rgba(255,209,102,.75)}}
+  .fmLixiMoney{font:900 clamp(1.7rem,6vw,2.4rem)/1.2 "Segoe UI",Arial,sans-serif;color:#ffe08a;text-shadow:0 0 18px rgba(255,209,102,.75);animation:lixiMoneyIn .5s ease}
+  .fmLixiGrats{color:#ffd7a1;margin:8px 0 14px}
+  @keyframes lixiMoneyIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  @media (prefers-reduced-motion:reduce){.fmKnead,.fmWobbleBad,.fmShake,.fmStickOut,.fmSpin{animation:none}}
+  `;
+  document.head.appendChild(style);
+}
+
+/* Dựng hoạt ảnh kết quả riêng cho từng quầy theo câu trả lời Đúng/Sai. */
+function fairMiniOutcomeHTML(stall, ok) {
+  if (stall === 'dua') {
+    const stickColor = ok ? '#ffe08a' : '#c9c2b6';
+    const stickEdge = ok ? '#e6a400' : '#8f887c';
+    return (
+      '<div style="text-align:center">' +
+      '<svg viewBox="0 0 200 210" width="168" height="176">' +
+      '<g class="fmStickOut">' +
+      '<rect x="92" y="8" width="16" height="150" rx="6" fill="' + stickColor + '" stroke="' + stickEdge + '" stroke-width="3"/>' +
+      '<rect x="92" y="8" width="16" height="34" rx="6" fill="' + (ok ? '#d4202f' : '#9a938a') + '"/>' +
+      '</g>' +
+      '<g class="fmShake">' +
+      '<rect x="66" y="80" width="68" height="112" rx="16" fill="#d9a441" stroke="#6b4413" stroke-width="4"/>' +
+      '<rect x="66" y="80" width="68" height="18" rx="9" fill="#b9812c" stroke="#6b4413" stroke-width="4"/>' +
+      '<text x="100" y="162" text-anchor="middle" font-size="34" font-weight="800" fill="#6b4413">籤</text>' +
+      '</g>' +
+      '</svg>' +
+      '<div class="fmAnimCap">' + (ok ? '🌟 Thẻ xăm ĐẠI CÁT — Cầu may đắc lộc, vạn sự hanh thông!' : '🙏 Rút phải thẻ chưa may mắn...') + '</div>' +
+      '</div>'
+    );
+  }
+  if (stall === 'wheel') {
+    const spinTo = ok ? 1417 : 1143;
+    return (
+      '<div style="text-align:center">' +
+      '<div class="fmWheelWrap">' +
+      '<div class="fmPointer"></div>' +
+      '<div class="fmWheel fmSpin" style="--fmSpinTo:' + spinTo + 'deg"></div>' +
+      '<div class="fmHub">' + (ok ? '🎁' : '🍀') + '</div>' +
+      '</div>' +
+      '<div class="fmAnimCap">' + (ok ? '🎉 Trúng ô thưởng lớn: GIẢI NHẤT — Quà Tết rộn ràng!' : '😅 Kim dừng ở ô "Chúc bạn may mắn lần sau"') + '</div>' +
+      '</div>'
+    );
+  }
+  // Mặc định: quầy Nặn Tò He
+  if (ok) {
+    return (
+      '<div style="text-align:center">' +
+      '<svg viewBox="0 0 170 190" width="150" height="168" class="fmKnead">' +
+      '<ellipse cx="85" cy="168" rx="48" ry="13" fill="#e9d8a6" opacity=".75"/>' +
+      '<path d="M85 44 C103 44 116 60 114 80 C112 106 102 130 85 146 C68 130 58 106 56 80 C54 60 67 44 85 44 Z" fill="#ff8fb1" stroke="#7a2a48" stroke-width="3.4"/>' +
+      '<circle cx="85" cy="72" r="17" fill="#ffe08a" stroke="#7a2a48" stroke-width="3.2"/>' +
+      '<circle cx="79" cy="70" r="2.8" fill="#3a2030"/><circle cx="91" cy="70" r="2.8" fill="#3a2030"/>' +
+      '<path d="M77 81 q8 7 16 0" fill="none" stroke="#3a2030" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M85 44 q-7 -16 2 -23" fill="none" stroke="#59c36a" stroke-width="4.5" stroke-linecap="round"/>' +
+      '<path d="M56 86 q-18 5 -22 22 q15 5 26 -6z" fill="#59c36a" stroke="#7a2a48" stroke-width="2.5"/>' +
+      '<path d="M114 86 q18 5 22 22 q-15 5 -26 -6z" fill="#59c36a" stroke="#7a2a48" stroke-width="2.5"/>' +
+      '</svg>' +
+      '<div class="fmAnimCap">🌸 Nhào nặn hoàn tất — Tò He Tết xinh xắn ra đời!</div>' +
+      '</div>'
+    );
+  }
+  return (
+    '<div style="text-align:center">' +
+    '<svg viewBox="0 0 170 190" width="150" height="168" class="fmWobbleBad">' +
+    '<ellipse cx="85" cy="170" rx="44" ry="12" fill="#b9b2a6" opacity=".6"/>' +
+    '<path d="M85 150 C55 150 40 128 43 102 C46 76 64 60 85 60 C106 60 124 76 127 102 C130 128 115 150 85 150 Z" fill="#9a938a" stroke="#4a453d" stroke-width="3.2"/>' +
+    '<path d="M64 78 l16 26 l-10 20 l18 22" fill="none" stroke="#5c564c" stroke-width="3" stroke-linecap="round"/>' +
+    '<path d="M108 88 l-14 20 l10 24" fill="none" stroke="#5c564c" stroke-width="3" stroke-linecap="round"/>' +
+    '</svg>' +
+    '<div class="fmAnimCap">💔 Đất nặn bị méo và vỡ mất rồi!</div>' +
+    '</div>'
+  );
+}
+
+function openFairMiniGame(g, state, questions) {
+  fairMiniInjectStyles();
+  const CQ = window.CauHoi300;
+  const list = (Array.isArray(questions) ? questions : []).filter(q => q && q.question);
+  const N = list.length;
+  const studentName = state.studentName || 'Khách Tham Quan';
+  const diffLabel = state.difficultyLabel || 'TRUNG BÌNH';
+  const results = new Array(N).fill(null);
+  const attempts = new Array(N).fill(0);
+  let curQ = 0;
+  window.__fairMiniLixiShown = false;
+
+  gameOverlay.style.background = '#12091a';
+  gameOverlay.innerHTML = '';
+  const root = document.createElement('div');
+  root.className = 'fairMiniRoot';
+  gameOverlay.append(root);
+  gameOverlay.style.display = 'block';
+
+  const card = document.createElement('div');
+  card.className = 'fmCard';
+  card.tabIndex = -1;
+  card.innerHTML =
+    '<div class="fmTop"><span class="fmBadge" id="fmBadge"></span><span class="fmMeta" id="fmMeta"></span></div>' +
+    '<h2 class="fmQ" id="fmQ"></h2>' +
+    '<div class="fmOpts" id="fmOpts"></div>' +
+    '<div id="fmResult" hidden>' +
+    '<div class="fmAnim" id="fmAnim"></div>' +
+    '<div class="fmVerdict" id="fmVerdict"></div>' +
+    '<p class="fmAns" id="fmAns"></p>' +
+    '<div class="fmBtns">' +
+    '<button class="fmRetry" id="fmRetry" type="button" hidden>Thử lại (Retry)</button>' +
+    '<button class="fmNext" id="fmNext" type="button">Tiếp tục</button>' +
+    '</div></div>';
+  root.append(card);
+
+  const $id = id => card.querySelector('#' + id);
+  const badgeEl = $id('fmBadge'), metaEl = $id('fmMeta'), qEl = $id('fmQ'), optsEl = $id('fmOpts');
+  const resultEl = $id('fmResult'), animEl = $id('fmAnim'), verdictEl = $id('fmVerdict'), ansEl = $id('fmAns');
+  const retryBtn = $id('fmRetry'), nextBtn = $id('fmNext');
+
+  const comboBonus = () => (CQ && typeof CQ.getCombo === 'function') ? (Number(CQ.getCombo().bonus) || 0) : 0;
+  function currentScore() { return results.filter(r => r === true).length * FAIR_MINI_POINTS + comboBonus(); }
+
+  function paintHeader() {
+    badgeEl.textContent = '🎯 ' + g.name;
+    metaEl.textContent = studentName + ' • ' + diffLabel + ' • Câu ' + Math.min(curQ + 1, N) + '/' + N + ' • Điểm: ' + currentScore();
+  }
+
+  function paintCombo() {
+    if (CQ && CQ.comboFx && typeof CQ.comboFx.paintBadge === 'function') {
+      try { CQ.comboFx.paintBadge(); } catch (err) {}
+    }
+  }
+
+  function finalize(Q, ok) {
+    results[curQ] = ok;
+    if (CQ && typeof CQ.markAnswered === 'function' && Q.id) {
+      try { CQ.markAnswered(Q.id, ok); } catch (err) {}
+    }
+  }
+
+  function handleResult(res, Q) {
+    const ok = !!(res && res.passed);
+    const firstTry = attempts[curQ] === 0;
+    attempts[curQ] += 1;
+    const canRetry = !ok && attempts[curQ] < 2;
+    if (ok) finalize(Q, true);
+    else if (!canRetry) finalize(Q, false);
+
+    // Chuỗi combo: đúng ngay lần đầu => +1; sai => reset. Đạt ngưỡng => +5 điểm thưởng + pháo hoa.
+    let comboState = null;
+    if (CQ && typeof CQ.recordComboAnswer === 'function') {
+      try { comboState = CQ.recordComboAnswer(ok, firstTry); } catch (err) { comboState = null; }
+    }
+    paintCombo();
+    if (comboState && comboState.bonusAwarded && CQ && CQ.comboFx && typeof CQ.comboFx.celebrate === 'function') {
+      try { CQ.comboFx.celebrate(comboState.count); } catch (err) {}
+    }
+
+    animEl.innerHTML = fairMiniOutcomeHTML(g.stall, ok);
+    const correctCount = res ? (res.correctCount || 0) : 0;
+    const total = res ? (res.total || 1) : 1;
+    if (ok) {
+      if (comboState && comboState.bonusAwarded) {
+        verdictEl.textContent = '✅ ĐÚNG! 🔥 Chuỗi Combo ' + comboState.count + ' câu — +' + (FAIR_MINI_POINTS + CQ.comboBonus) + ' điểm (thưởng +' + CQ.comboBonus + ')';
+      } else {
+        verdictEl.textContent = '✅ ĐÚNG! Chúc mừng em — +' + FAIR_MINI_POINTS + ' điểm';
+      }
+    } else if (canRetry) {
+      verdictEl.textContent = '❌ SAI rồi! Em còn 1 lượt "Thử lại" — hãy làm lại lần 2.';
+    } else {
+      verdictEl.textContent = '❌ CHƯA ĐẠT! (đúng ' + correctCount + '/' + total + ' ý)';
+    }
+    verdictEl.className = 'fmVerdict ' + (ok ? 'good' : 'bad');
+    const sampleAns = (res && res.sampleAnswer) || Q.sampleAnswer || (typeof Q.answer === 'string' ? Q.answer : '') || '';
+    var mcqAns = '';
+    if (Q.type !== 'short' && Q.type !== 'tf' && Q.type !== 'match' && Q.type !== 'fill' && Array.isArray(Q.options) && typeof Q.answer === 'number') {
+      mcqAns = 'Đáp án đúng: ' + 'ABCD'[Q.answer] + '. ' + (Q.options[Q.answer] || '');
+    }
+    ansEl.textContent = (ok ? '' : (mcqAns ? mcqAns + ' • ' : '')) + (sampleAns ? 'Đáp án: ' + sampleAns + '. ' : '') + (Q.explanation || '');
+    retryBtn.hidden = !canRetry;
+    nextBtn.hidden = canRetry;
+    nextBtn.textContent = (curQ >= N - 1) ? '🏮 Xem kết quả & Mở Lì Xì' : 'Tiếp tục';
+    resultEl.hidden = false;
+    paintHeader();
+  }
+
+  function renderQuestion() {
+    const Q = list[curQ];
+    paintHeader();
+    optsEl.innerHTML = '';
+    resultEl.hidden = true;
+    animEl.innerHTML = '';
+    retryBtn.hidden = true;
+    nextBtn.hidden = false;
+    nextBtn.textContent = 'Tiếp tục';
+    qEl.textContent = 'Câu ' + (curQ + 1) + ': ' + Q.question;
+
+    if (Q.type === 'short') {
+      const ta = document.createElement('textarea');
+      ta.rows = 4;
+      ta.className = 'fmTextarea';
+      ta.placeholder = 'Nhập câu trả lời của em rồi bấm Nộp bài...';
+      optsEl.append(ta);
+      const submit = document.createElement('button');
+      submit.type = 'button'; submit.className = 'opt';
+      submit.innerHTML = '<span class="ltr">✓</span><span>Nộp bài</span>';
+      optsEl.append(submit);
+      const blockKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+      ta.addEventListener('keydown', e => { if (blockKeys.has(e.code)) e.stopPropagation(); });
+      submit.onclick = () => {
+        submit.disabled = true; ta.disabled = true;
+        const res = (CQ && typeof CQ.gradeEssay === 'function') ? CQ.gradeEssay(Q, ta.value) : { passed: false, total: 1, correctCount: 0 };
+        handleResult(res, Q);
+      };
+      setTimeout(() => ta.focus(), 40);
+      card.focus();
+      return;
+    }
+    if (CQ && typeof CQ.isInteractiveType === 'function' && CQ.isInteractiveType(Q.type) &&
+        CQ && typeof CQ.renderInteractiveAnswer === 'function') {
+      const ui = CQ.renderInteractiveAnswer(optsEl, Q, { onSubmit: result => handleResult(result, Q) });
+      if (!ui) optsEl.innerHTML = '<div style="font-weight:700;padding:8px">Không nạp được dạng câu hỏi này.</div>';
+      card.focus();
+      return;
+    }
+    if (CQ && typeof CQ.renderInteractiveAnswer === 'function' &&
+        (Q.type === 'tf' || Q.type === 'match' || Q.type === 'fill')) {
+      const ui = CQ.renderInteractiveAnswer(optsEl, Q, { onSubmit: result => handleResult(result, Q) });
+      if (!ui) optsEl.innerHTML = '<div style="font-weight:700;padding:8px">Không nạp được dạng câu hỏi này.</div>';
+      card.focus();
+      return;
+    }
+    (Q.options || []).forEach((txt, k) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'opt';
+      b.innerHTML = '<span class="ltr"></span><span></span>';
+      b.children[0].textContent = 'ABCD'[k] || String(k + 1);
+      b.children[1].textContent = txt;
+      b.onclick = () => {
+        [...optsEl.children].forEach((btn, j) => {
+          btn.disabled = true;
+          if (j === Q.answer) btn.classList.add('right');
+          else if (j === k) btn.classList.add('wrong');
+        });
+        const res = (CQ && typeof CQ.gradeQuestion === 'function')
+          ? CQ.gradeQuestion(Q, k)
+          : { passed: k === Q.answer, total: 1, correctCount: (k === Q.answer ? 1 : 0) };
+        handleResult(res, Q);
+      };
+      optsEl.append(b);
+    });
+    card.focus();
+  }
+
+  retryBtn.onclick = () => { renderQuestion(); };
+  nextBtn.onclick = () => {
+    if (curQ < N - 1) { curQ += 1; renderQuestion(); }
+    else showMiniLixi();
+  };
+
+  function fairMiniConfetti(canvas) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width = window.innerWidth, H = canvas.height = window.innerHeight;
+    const colors = ['#ffd166', '#ff4fa3', '#2ee6a6', '#38bdf8', '#ffe08a', '#ff8a3d'];
+    const parts = [];
+    for (let i = 0; i < 170; i++) parts.push({ x: Math.random() * W, y: -20 - Math.random() * H * 0.5, vx: (Math.random() - 0.5) * 3.2, vy: 2 + Math.random() * 4.2, s: 6 + Math.random() * 8, c: colors[i % colors.length], r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.32 });
+    const start = performance.now();
+    (function frame(now) {
+      const t = now - start;
+      ctx.clearRect(0, 0, W, H);
+      parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.r += p.vr; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * 0.6); ctx.restore(); });
+      if (t < 2800) requestAnimationFrame(frame); else ctx.clearRect(0, 0, W, H);
+    })(start);
+  }
+
+  function showMiniLixi() {
+    if (window.__fairMiniLixiShown) return;
+    window.__fairMiniLixiShown = true;
+    const correct = results.filter(r => r === true).length;
+    const total = Math.max(1, N);
+    const scorePct = Math.round(correct / total * 100);
+    const comboState = (CQ && typeof CQ.getCombo === 'function') ? CQ.getCombo() : null;
+    const perfectCombo = !!(comboState && comboState.count >= total && total >= 10);
+    const money = (CQ && typeof CQ.calcEnvelope === 'function')
+      ? CQ.calcEnvelope(scorePct, state.difficulty)
+      : 0;
+    // Ghi nhận đã hoàn thành lượt tại quầy này (khóa các quầy còn lại).
+    window.__fairCompletedStall = g.stall;
+    window.__fairCompletedStallName = g.name;
+
+    const box = document.createElement('div');
+    box.className = 'fmLixi';
+    box.innerHTML =
+      '<canvas class="fmLixiCanvas" aria-hidden="true"></canvas>' +
+      '<div class="fmLixiCard">' +
+      '<h2 class="fmLixiTitle">🎉 Hoàn thành ' + total + '/' + total + ' câu!</h2>' +
+      (perfectCombo ? '<p style="margin:6px 0 10px;padding:10px 14px;border-radius:12px;border:2px solid #ffd166;background:linear-gradient(135deg,#b5172c,#7a0d1c);color:#ffe08a;font:800 16px/1.35 Arial,sans-serif;text-align:center;box-shadow:0 0 26px rgba(255,209,102,.55)">🏆 BẬC THẦY XUÂN AN TOÀN (COMBO TUYỆT ĐỐI 10/10)</p>' : '') +
+      '<p class="fmLixiSub">' + studentName + ' • ' + diffLabel + ' • ' + g.name + ' • Điểm: ' + scorePct + '/100 đ</p>' +
+      '<div class="fmLixiEnv"><div class="fmLixiEnvBody"><div class="fmLixiSeal">福</div><div class="fmLixiLabel">LÌ XÌ TẾT</div></div></div>' +
+      '<button class="fmLixiOpen" type="button">🧧 BẤM ĐỂ MỞ LÌ XÌ TẾT</button>' +
+      '<div class="fmLixiResult" hidden>' +
+      '<div class="fmLixiMoney">' + ((CQ && typeof CQ.formatMoney === 'function') ? CQ.formatMoney(money) : (money.toLocaleString('vi-VN') + ' VNĐ')) + '</div>' +
+      '<p class="fmLixiGrats">🧧 Chúc mừng ' + studentName + '! Phong bao đỏ may mắn đầu năm — hanh thông, học giỏi, an khang!</p>' +
+      '</div>' +
+      '<button class="fmLixiEnd" type="button" hidden>🏮 Kết thúc lượt &amp; Chọn học sinh tiếp theo</button>' +
+      '</div>';
+    root.append(box);
+
+    const openBtn = box.querySelector('.fmLixiOpen');
+    const resBox = box.querySelector('.fmLixiResult');
+    const endBtn = box.querySelector('.fmLixiEnd');
+    let rewarded = false;
+    openBtn.onclick = () => {
+      openBtn.hidden = true;
+      box.classList.add('opened');
+      resBox.hidden = false;
+      endBtn.hidden = false;
+      if (!rewarded) {
+        rewarded = true;
+        try {
+          if (CQ && typeof CQ.addReward === 'function') {
+            CQ.addReward({ studentName, difficulty: state.difficulty, difficultyLabel: diffLabel, stall: g.stall, stallName: g.name, correct, total: N, score: scorePct, money });
+          }
+        } catch (err) {}
+      }
+      fairMiniConfetti(box.querySelector('.fmLixiCanvas'));
+      if (perfectCombo && CQ && CQ.comboFx) {
+        try { if (typeof CQ.comboFx.fireworks === 'function') CQ.comboFx.fireworks(); } catch (err) {}
+        try { if (typeof CQ.comboFx.boom === 'function') CQ.comboFx.boom(); } catch (err) {}
+      }
+    };
+    endBtn.onclick = () => { closeGame(); location.reload(); };
+  }
+
+  if (!N) {
+    card.innerHTML = '<h2 class="fmQ">Không nạp được câu hỏi cho quầy này.</h2>' +
+      '<div class="fmBtns"><button class="fmNext" id="fmBack" type="button">Quay lại</button></div>';
+    card.querySelector('#fmBack').onclick = () => closeGame();
+    return;
+  }
+  renderQuestion();
+}
 function closeGame() {
   if (!window.__gameOpen) return;
   gameOverlay.style.display = 'none'; gameOverlay.innerHTML = ''; window.__gameOpen = false;
-  if (gameWasMusic) { mOn.checked = true; musicStart(); }
+  if (window.__fairMiniOnClose) { try { window.__fairMiniOnClose(); } catch (err) {} }
+  window.__fairControlsLocked = false;
+  Object.keys(keys).forEach(k => { keys[k] = false; });
+  if (gameWasMusic && window.TetMusic) window.TetMusic.start(0.4);
   window.focus();
 }
 gamePrompt.addEventListener('click', () => { if (gameNearby) openGame(gameNearby); });
 window.addEventListener('keydown', e => {
+  if (window.__fairControlsLocked || isFairTypingFocused(e.target)) return;
   if (e.code === 'KeyE' && gameNearby && !window.__gameOpen) openGame(gameNearby);
   else if (e.code === 'Escape' && window.__gameOpen) closeGame();
 });
-window.addEventListener('message', e => { if (e.data && e.data.fairClose) closeGame(); });
+window.addEventListener('message', e => {
+  if (!e.data) return;
+  if (typeof e.data.fairEssayTyping === 'boolean') {
+    window.__fairControlsLocked = e.data.fairEssayTyping;
+    if (e.data.fairEssayTyping) Object.keys(keys).forEach(k => { keys[k] = false; });
+  }
+  if (e.data.fairStallComplete) {
+    // Học sinh đã hoàn thành lượt tại quầy này: ghi nhận để khóa các quầy còn lại.
+    window.__fairCompletedStall = e.data.fairStallComplete;
+    window.__fairCompletedStallName = e.data.stallName || '';
+    return;
+  }
+  if (e.data.fairEndRound) {
+    // Kết thúc lượt: đóng game và quay lại vòng quay để chọn học sinh tiếp theo.
+    closeGame();
+    location.reload();
+    return;
+  }
+  if (e.data.fairRestart) { location.reload(); return; }
+  if (e.data.fairClose) closeGame();
+});
 
-const clock = new THREE.Clock();
+const clock = new THREE.Clock(false);
 let frames = 0, lastFpsTime = performance.now();
+let fairSceneRafId = 0;
+let fairScenePaused = !window.__fairStarted && Boolean(fairWelcome && fairWelcome.isConnected);
+
+function pauseFairRenderLoop() {
+  fairScenePaused = true;
+  if (fairSceneRafId) {
+    cancelAnimationFrame(fairSceneRafId);
+    fairSceneRafId = 0;
+  }
+  clock.stop();
+}
+
+function resumeFairRenderLoop() {
+  if (!fairScenePaused && fairSceneRafId) return;
+  fairScenePaused = false;
+  clock.start();
+  lastFpsTime = performance.now();
+  frames = 0;
+  fairSceneRafId = requestAnimationFrame(animate);
+}
 
 function animate() {
-  requestAnimationFrame(animate);
+  if (fairScenePaused) {
+    fairSceneRafId = 0;
+    return;
+  }
+  fairSceneRafId = requestAnimationFrame(animate);
   if (window.__gameOpen) { clock.getDelta(); return; } // đang chơi game ở quầy: tạm dừng cảnh hội chợ
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.getElapsedTime();
 
-  // Chưa cho người chơi di chuyển khi màn hình vòng quay mở đầu còn hiển thị.
-  if (window.__fairStarted) {
+  // Chưa cho người chơi di chuyển khi màn hình vòng quay mở đầu còn hiển thị hoặc đang nhập tự luận.
+  if (window.__fairStarted && !window.__fairControlsLocked) {
     const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
     const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
     const moveSpeed = 7.5 * dt;
@@ -3119,7 +3417,9 @@ function animate() {
         npc.waving = true;
       } else if (npc.waving) { npc.rightArm.quaternion.copy(npc.armBase); npc.waving = false; }
     }
-    if (npc.mode !== 'sit') npc.model.position.y = npc.baseY + (greeting ? Math.abs(Math.sin(elapsed * 5)) * 0.025 : 0);
+    // Nhún nhảy nhẹ nhàng cho nhân vật mới (bob) + nâng nhẹ khi đang chào.
+    const bobY = npc.bob ? Math.abs(Math.sin(elapsed * 2.4 + npc.bobPhase)) * 0.03 : 0;
+    if (npc.mode !== 'sit') npc.model.position.y = npc.baseY + bobY + (greeting ? Math.abs(Math.sin(elapsed * 5)) * 0.025 : 0);
   });
 
   if (nearestNpc) {
@@ -3143,7 +3443,10 @@ function animate() {
     lastFpsTime = now;
   }
 }
-animate();
+// Chỉ chạy vòng lặp render 3D khi màn hình vòng quay không mở; khi bấm "Vào Hội Chợ 3D" sẽ bật lại ngay.
+if (!fairScenePaused) {
+  resumeFairRenderLoop();
+}
 </script>
 </body>
 </html>

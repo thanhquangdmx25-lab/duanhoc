@@ -15,6 +15,8 @@
   }
 }
 </script>
+<script>window.TET_MUSIC_POS='top:12px;right:128px';window.TET_MUSIC_STYLE='race';</script>
+<script src="tet-music.js"></script>
 <style>
 :root{--ink:#1d1450;--cream:#fff6e0;--pink:#ff4fa3;--sun:#ffd23f;--mint:#2ee6a6;--sky:#38bdf8}
 *{box-sizing:border-box}
@@ -551,16 +553,42 @@ header h1{
   </div>
 </div>
 
-<!-- Bảng tổng kết -->
-<div class="overlay" id="final" hidden>
-  <div class="card final">
-    <span class="badge">Kết thúc</span>
-    <h2 id="fTitle"></h2>
-    <div class="big" id="fScore"></div>
-    <p>điểm, trả lời đúng <b id="fOk"></b> câu</p>
-    <p id="fNote"></p>
-    <p><b>🚫 Nói KHÔNG với ma túy vì bản thân, gia đình và xã hội!</b></p>
-    <button class="next" id="again" type="button">Chơi lại</button>
+<!-- ===== BAO LÌ XÌ TẾT: TỔNG KẾT SAU 10/10 CÂU ===== -->
+<style>
+#lixi.overlay{background:radial-gradient(circle at 50% 28%,rgba(90,12,24,.96),rgba(12,3,10,.98))}
+#lixi .lixi-card{position:relative;z-index:2;text-align:center;width:min(560px,92vw);padding:24px 28px 28px;border:3px solid #ffd166;border-radius:22px;background:linear-gradient(160deg,#7a0d1c,#40050f);box-shadow:0 18px 60px #000b,0 0 44px rgba(255,180,50,.35)}
+#lixi .lixi-title{margin:0 0 4px;color:#ffe08a;font-size:clamp(1.2rem,4vw,1.6rem)}
+#lixi .lixi-sub{margin:0 0 14px;color:#ffd7a1;font-size:.98rem}
+#lixi .lixi-env{display:flex;justify-content:center;margin:6px 0 16px}
+#lixi .lixi-env-body{position:relative;width:170px;height:228px;border-radius:16px;border:4px solid #ffd166;background:linear-gradient(160deg,#e63946,#b5172c);box-shadow:0 12px 30px #000a,inset 0 0 40px rgba(0,0,0,.25);display:grid;place-content:center;gap:8px;animation:lixiShake 1.1s ease-in-out infinite}
+#lixi .lixi-env-seal{width:64px;height:64px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffe08a,#e6a400);color:#8a0d1c;font:800 32px/64px "Segoe UI",Arial;display:grid;place-items:center;box-shadow:0 0 18px rgba(255,209,102,.75)}
+#lixi .lixi-env-label{color:#fff3c4;font:800 15px/1 Arial,sans-serif;letter-spacing:2px}
+#lixi.opened .lixi-env-body{animation:lixiPop .6s ease forwards}
+@keyframes lixiShake{0%,100%{transform:rotate(-4deg) translateY(0)}25%{transform:rotate(4deg) translateY(-3px)}50%{transform:rotate(-3deg) translateY(0)}75%{transform:rotate(3deg) translateY(-3px)}}
+@keyframes lixiPop{0%{transform:scale(1)}60%{transform:scale(1.12) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+#lixi .lixi-open,#lixi .lixi-end{font:800 18px Arial,sans-serif;border:2px solid #ffd166;border-radius:14px;padding:12px 26px;cursor:pointer;color:#fff}
+#lixi .lixi-open{background:linear-gradient(180deg,#ffcf4d,#e6a400);color:#8a0d1c;animation:lixiPulse 1.3s ease-in-out infinite}
+#lixi .lixi-open:hover{filter:brightness(1.08)}
+#lixi .lixi-end{background:linear-gradient(180deg,#b5172c,#7a0d1c)}
+@keyframes lixiPulse{0%,100%{transform:scale(1);box-shadow:0 0 0 rgba(255,209,102,.6)}50%{transform:scale(1.045);box-shadow:0 0 22px rgba(255,209,102,.75)}}
+#lixi .lixi-result{margin:4px 0 16px}
+#lixi .lixi-money{font:900 clamp(1.7rem,6vw,2.4rem)/1.2 "Segoe UI",Arial,sans-serif;color:#ffe08a;text-shadow:0 0 18px rgba(255,209,102,.75);animation:lixiMoneyIn .5s ease}
+#lixi .lixi-grats{color:#ffd7a1;margin:8px 0 0}
+@keyframes lixiMoneyIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+#lixi .lixi-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+</style>
+<div class="overlay" id="lixi" hidden>
+  <canvas id="lixiCanvas" class="lixi-canvas" aria-hidden="true"></canvas>
+  <div class="lixi-card">
+    <h2 class="lixi-title">🎉 Hoàn thành 10/10 câu!</h2>
+    <p class="lixi-sub" id="lixiSub"></p>
+    <div class="lixi-env"><div class="lixi-env-body"><div class="lixi-env-seal">福</div><div class="lixi-env-label">LÌ XÌ TẾT</div></div></div>
+    <button class="lixi-open" id="lixiOpen" type="button">🧧 BẤM ĐỂ MỞ LÌ XÌ TẾT</button>
+    <div class="lixi-result" id="lixiResult" hidden>
+      <div class="lixi-money" id="lixiMoney">0 VNĐ</div>
+      <p class="lixi-grats" id="lixiGrats"></p>
+    </div>
+    <button class="lixi-end" id="lixiEnd" type="button" hidden>🏮 Kết thúc lượt &amp; Chọn học sinh tiếp theo</button>
   </div>
 </div>
 
@@ -611,6 +639,10 @@ header h1{
     <div class="r3d-winner-card" id="r3dWinnerCard">
       <h3 id="r3dWinnerTitle">🏆 Chiến thắng!</h3>
       <p id="r3dWinnerSub">Đang mở câu hỏi trắc nghiệm...</p>
+      <div id="r3dWinnerActions" hidden style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+        <button class="r3d-btn" id="r3dRetryBtn" type="button" style="background:#dc2626;color:#fff;border:2px solid #fff8c7;padding:7px 14px;border-radius:10px;font-weight:800;cursor:pointer">🔄 Thử lại (Retry)</button>
+        <button class="r3d-btn" id="r3dNextBtn" type="button" style="background:#1e293b;color:#fff;border:2px solid #cbd5e1;padding:7px 14px;border-radius:10px;font-weight:800;cursor:pointer">Tiếp tục câu tiếp theo ➜</button>
+      </div>
     </div>
   </div>
 </div>
@@ -688,16 +720,28 @@ const QUESTIONS = [
     assigned = [];
   }
   if (!Array.isArray(assigned) || !assigned.length) return;
-  const converted = assigned.map((item, index) => ({
-    q: String(item.question || '').trim(),
-    options: Array.isArray(item.options) ? item.options.map(String) : [],
-    correct: typeof item.answer === 'number' ? item.answer : 0,
-    explain: item.explanation || '',
-    type: item.type === 'short' ? 'short' : 'mcq',
-    sampleAnswer: item.sampleAnswer ? String(item.sampleAnswer) : '',
-    id: item.id || (STALL_KEY + '-' + (index + 1)),
-    difficulty: item.difficulty || ''
-  })).filter(item => item.q);
+  const converted = assigned.map((item, index) => {
+    const sampleAns = item.sampleAnswer
+      ? String(item.sampleAnswer)
+      : (typeof item.answer === 'string' ? item.answer : '');
+    return {
+      q: String(item.question || '').trim(),
+      options: Array.isArray(item.options) ? item.options.map(String) : [],
+      correct: typeof item.answer === 'number' ? item.answer : 0,
+      explain: item.explanation || '',
+      type: ['short', 'tf', 'match', 'fill'].indexOf(item.type) !== -1 ? item.type : 'mcq',
+      answer: typeof item.answer === 'string' ? item.answer : sampleAns,
+      sampleAnswer: sampleAns,
+      keywords: Array.isArray(item.keywords) ? item.keywords.map(String) : [],
+      statements: Array.isArray(item.statements) ? item.statements.map(s => ({ text: String(s.text || ''), answer: !!s.answer })) : [],
+      pairs: Array.isArray(item.pairs) ? item.pairs.map(p => ({ left: String(p.left || ''), right: String(p.right || '') })) : [],
+      sentence: typeof item.sentence === 'string' ? item.sentence : '',
+      blanks: Array.isArray(item.blanks) ? item.blanks.map(String) : [],
+      bank: Array.isArray(item.bank) ? item.bank.map(String) : [],
+      id: item.id || (STALL_KEY + '-' + (index + 1)),
+      difficulty: item.difficulty || ''
+    };
+  }).filter(item => item.q);
   if (!converted.length) return;
   QUESTIONS.length = 0;
   converted.forEach(item => QUESTIONS.push(item));
@@ -716,7 +760,54 @@ window.addEventListener('message', event => {
   } catch (err) {}
 });
 
-/* ===== CÂU TỰ LUẬN NGẮN: nhập câu trả lời, xem đáp án mẫu và tự chấm ===== */
+/* ===== CÂU TỰ LUẬN NGẮN: nhập câu trả lời, bấm "Nộp bài" để chấm tự động theo từ khóa ===== */
+function setFairEssayTypingLock(active) {
+  window.__fairEssayTyping = !!active;
+  if (window.parent && window.parent !== window) {
+    try { window.parent.postMessage({ fairEssayTyping: !!active }, '*'); } catch (err) {}
+  }
+}
+
+function fallbackNormalizeEssay(text) {
+  let s = String(text == null ? '' : text);
+  if (typeof s.normalize === 'function') s = s.normalize('NFC');
+  s = s.toLowerCase().replace(/\bvi[\s-]*r[uú]t\b|\bvirus\b/g, 'vi rút');
+  s = s.replace(/[^\p{L}\p{N}\s]/gu, ' ');
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+function evaluateFairShortAnswer(Q, studentText) {
+  if (window.CauHoi300 && typeof window.CauHoi300.gradeEssay === 'function') {
+    return window.CauHoi300.gradeEssay(Q, studentText);
+  }
+  const sampleAnswer = (Q && (Q.answer || Q.sampleAnswer)) ? String(Q.answer || Q.sampleAnswer) : '';
+  const keywords = Q && Array.isArray(Q.keywords)
+    ? Q.keywords.map(k => String(k || '').trim()).filter(Boolean)
+    : [];
+  const norm = fallbackNormalizeEssay(studentText);
+  if (!norm) {
+    return { passed: false, empty: true, matchedCount: 0, totalKeywords: keywords.length, ratio: 0, percent: 0, matchedKeywords: [], sampleAnswer };
+  }
+  const padded = ' ' + norm + ' ';
+  const matchedKeywords = keywords.filter(kw => {
+    const k = fallbackNormalizeEssay(kw);
+    return k && padded.includes(' ' + k + ' ');
+  });
+  const totalKeywords = keywords.length;
+  const matchedCount = matchedKeywords.length;
+  const ratio = totalKeywords > 0 ? matchedCount / totalKeywords : 0;
+  return {
+    passed: totalKeywords > 0 ? matchedCount * 2 >= totalKeywords : false,
+    empty: false,
+    matchedCount,
+    totalKeywords,
+    ratio,
+    percent: Math.round(ratio * 100),
+    matchedKeywords,
+    sampleAnswer
+  };
+}
+
 function openFairShortQuestion(qIdx) {
   curQ = qIdx;
   const Q = QUESTIONS[qIdx], box = $("opts");
@@ -727,43 +818,39 @@ function openFairShortQuestion(qIdx) {
   $("qNum").textContent = `Lượt ${answeredCount}/${N} • Câu ${qIdx + 1} (tự luận ngắn)`;
   $("qText").textContent = `Câu ${qIdx + 1}: ${Q.q}`;
 
+  setFairEssayTypingLock(true);
+
   const input = document.createElement("textarea");
   input.rows = 3;
-  input.placeholder = "Nhập câu trả lời của em...";
+  input.placeholder = "Nhập câu trả lời của em rồi bấm Nộp bài...";
   input.style.cssText = "width:100%;box-sizing:border-box;padding:10px 12px;border:3px solid #1d1450;border-radius:12px;font:inherit;font-size:1rem;resize:vertical;background:#fff;color:#1d1450";
   box.append(input);
 
-  const revealBtn = document.createElement("button");
-  revealBtn.type = "button"; revealBtn.className = "opt";
-  revealBtn.innerHTML = '<span class="ltr">?</span><span>Xem đáp án mẫu</span>';
-  box.append(revealBtn);
+  const submitBtn = document.createElement("button");
+  submitBtn.type = "button"; submitBtn.className = "opt";
+  submitBtn.innerHTML = '<span class="ltr">✓</span><span>Nộp bài</span>';
+  box.append(submitBtn);
 
-  const sample = document.createElement("div");
-  sample.hidden = true;
-  sample.style.cssText = "padding:10px 12px;border-radius:12px;background:#e8fff3;border:2px dashed #1d1450;font-weight:700";
-  sample.textContent = "Đáp án mẫu: " + (Q.sampleAnswer || "(chưa có)");
-  box.append(sample);
+  const blockedTypingKeys = new Set([
+    'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE',
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'
+  ]);
+  const guardTypingKey = e => {
+    if (blockedTypingKeys.has(e.code) || e.key === 'Enter') {
+      e.stopPropagation();
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !submitBtn.disabled) {
+      e.preventDefault();
+      submitBtn.click();
+    }
+  };
+  input.addEventListener('keydown', guardTypingKey);
+  input.addEventListener('keypress', guardTypingKey);
+  input.addEventListener('keyup', guardTypingKey);
 
-  const grade = document.createElement("div");
-  grade.hidden = true;
-  grade.style.cssText = "display:flex;gap:10px;flex-wrap:wrap";
-  const yes = document.createElement("button");
-  yes.type = "button"; yes.className = "opt"; yes.style.flex = "1";
-  yes.innerHTML = '<span class="ltr">✓</span><span>Mình làm đúng</span>';
-  const no = document.createElement("button");
-  no.type = "button"; no.className = "opt"; no.style.flex = "1";
-  no.innerHTML = '<span class="ltr">✗</span><span>Mình làm chưa đúng</span>';
-  grade.append(yes, no);
-  box.append(grade);
-
-  revealBtn.onclick = () => {
-    sample.hidden = false;
-    grade.hidden = false;
-    revealBtn.disabled = true;
-    input.disabled = true;
-    yes.onclick = () => fairGradeShort(true, Q, input, revealBtn, yes, no);
-    no.onclick = () => fairGradeShort(false, Q, input, revealBtn, yes, no);
-    yes.focus();
+  submitBtn.onclick = () => {
+    const evalResult = evaluateFairShortAnswer(Q, input.value);
+    fairGradeShort(evalResult, Q, input, submitBtn);
   };
 
   $("result").hidden = true;
@@ -772,15 +859,97 @@ function openFairShortQuestion(qIdx) {
   input.focus();
 }
 
-function fairGradeShort(ok, Q, input, revealBtn, yes, no) {
+function fairGradeShort(evalResult, Q, input, submitBtn) {
+  const ok = !!(evalResult && evalResult.passed);
   results[curQ] = ok;
   if (ok) score += POINTS;
-  [input, revealBtn, yes, no].forEach(el => { if (el) el.disabled = true; });
+  [input, submitBtn].forEach(el => { if (el) el.disabled = true; });
   updateScore();
+  if (window.FairProgress && Q && Q.id) {
+    window.FairProgress.record(Q, ok);
+  }
+  const progress = (window.CauHoi300 && window.CauHoi300.getProgress) ? window.CauHoi300.getProgress() : null;
+  const totalScoreText = progress ? ` • Tổng điểm: ${progress.correct}/30 câu` : "";
+  const sampleAns = (evalResult && evalResult.sampleAnswer) || Q.answer || Q.sampleAnswer || "";
   const m = pickResponseMeme(ok), mb = $("meme");
-  $("verdict").textContent = ok ? MSG_RIGHT : MSG_WRONG;
+  if (ok) {
+    $("verdict").textContent = `🎉 ĐÚNG! Chúc mừng em (khớp ${evalResult.matchedCount}/${evalResult.totalKeywords} từ khóa • ${evalResult.percent}%)`;
+  } else if (evalResult && evalResult.empty) {
+    $("verdict").textContent = "❌ SAI! Em chưa nhập câu trả lời.";
+  } else {
+    $("verdict").textContent = `❌ CHƯA ĐẠT! (khớp ${evalResult ? evalResult.matchedCount : 0}/${evalResult ? evalResult.totalKeywords : 0} từ khóa • ${evalResult ? evalResult.percent : 0}%, cần từ 50%)`;
+  }
   $("verdict").className = "verdict " + (ok ? "good" : "bad");
-  $("answerLine").textContent = "Đáp án mẫu: " + (Q.sampleAnswer || "") + ". " + (Q.explain || "");
+  $("answerLine").textContent = (ok ? "Đáp án mẫu: " : "Đáp án mẫu (rút kinh nghiệm): ") + sampleAns + (Q.explain ? " • " + Q.explain : "") + totalScoreText;
+  mb.innerHTML = "";
+  playSound(m, ok);
+  const showEmoji = () => { mb.innerHTML = '<div class="emo"></div>'; mb.firstChild.textContent = m.emoji; };
+  const imgSrc = resolve(m.img);
+  if (imgSrc) {
+    const isVideo = /^data:video|\.(mp4|webm)(\?|$)/i.test(imgSrc);
+    const el = isVideo ? document.createElement("video") : new Image();
+    if (isVideo) {
+      el.muted = !m.videoAudio;
+      el.defaultMuted = !m.videoAudio;
+      el.loop = !!m.loopVideo;
+      el.autoplay = true;
+      el.playsInline = true;
+      el.preload = "auto";
+      if (m.videoAudio) el.volume = 1;
+      curVideo = el;
+    }
+    el.onerror = showEmoji; el.src = imgSrc; mb.append(el);
+    if (isVideo) {
+      const pr = el.play();
+      if (pr && pr.catch) pr.catch(() => { if (m.videoAudio) el.controls = true; });
+    }
+  } else showEmoji();
+  $("cap").textContent = m.text;
+  $("result").hidden = false;
+  $("next").focus();
+}
+
+/* ===== CÂU TƯƠNG TÁC (Đúng/Sai nhiều ý, Nối cột, Điền khuyết): dùng giao diện trong manager.js ===== */
+function openFairInteractiveQuestion(qIdx) {
+  curQ = qIdx;
+  const Q = QUESTIONS[qIdx], box = $("opts");
+  scnStep = -1; $("scn").hidden = true; $("scn").innerHTML = "";
+  box.hidden = false; box.innerHTML = "";
+  $("next").textContent = "Tiếp tục";
+  const answeredCount = results.filter(r => r !== null).length + 1;
+  const typeLabel = Q.type === 'tf' ? 'Đúng/Sai nhiều ý' : (Q.type === 'match' ? 'Nối cột' : 'Điền khuyết');
+  $("qNum").textContent = `Lượt ${answeredCount}/${N} • Câu ${qIdx + 1} (${typeLabel})`;
+  $("qText").textContent = `Câu ${qIdx + 1}: ${Q.q}`;
+  $("result").hidden = true;
+  const ui = (window.CauHoi300 && typeof window.CauHoi300.renderInteractiveAnswer === 'function')
+    ? window.CauHoi300.renderInteractiveAnswer(box, Q, { onSubmit: (result) => fairGradeInteractive(result, Q) })
+    : null;
+  if (!ui) box.innerHTML = '<div style="font-weight:700;padding:8px">Không nạp được dạng câu hỏi này.</div>';
+  modal.hidden = false;
+  $("card").focus();
+}
+
+function fairGradeInteractive(evalResult, Q) {
+  const ok = !!(evalResult && evalResult.passed);
+  results[curQ] = ok;
+  if (ok) score += POINTS;
+  updateScore();
+  if (window.FairProgress && Q && Q.id) {
+    window.FairProgress.record(Q, ok);
+  }
+  const progress = (window.CauHoi300 && window.CauHoi300.getProgress) ? window.CauHoi300.getProgress() : null;
+  const totalScoreText = progress ? ` • Tổng điểm: ${progress.correct}/30 câu` : "";
+  const correctCount = evalResult ? (evalResult.correctCount || 0) : 0;
+  const total = evalResult ? (evalResult.total || 0) : 0;
+  const sampleAns = (evalResult && evalResult.sampleAnswer) || "";
+  const m = pickResponseMeme(ok), mb = $("meme");
+  if (ok) {
+    $("verdict").textContent = `🎉 ĐÚNG! Em đã trả lời đúng cả ${total}/${total} ý!`;
+  } else {
+    $("verdict").textContent = `❌ CHƯA ĐẠT! (đúng ${correctCount}/${total} ý — cần đúng toàn bộ)`;
+  }
+  $("verdict").className = "verdict " + (ok ? "good" : "bad");
+  $("answerLine").textContent = (ok ? "Đáp án: " : "Đáp án đúng: ") + sampleAns + (Q.explain ? " • " + Q.explain : "") + totalScoreText;
   mb.innerHTML = "";
   playSound(m, ok);
   const showEmoji = () => { mb.innerHTML = '<div class="emo"></div>'; mb.firstChild.textContent = m.emoji; };
@@ -893,6 +1062,8 @@ function updateScore() {
   $("sShot").textContent = results.filter(r => r !== null).length + "/" + N;
   $("sOk").textContent = results.filter(Boolean).length;
 }
+// Cầu nối cho script HUD/FairProgress (classic bên dưới): cộng điểm thưởng combo vào bảng điểm.
+window.__fairAddScore = function (n) { score += (Number(n) || 0); updateScore(); };
 function restart(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 function bang() {
   if (!SOUND_ON) return;
@@ -2464,7 +2635,7 @@ function showScenarioStep() {
     const b = document.createElement("button");
     b.type = "button"; b.className = "opt";
     b.innerHTML = '<span class="ltr"></span><span></span>';
-    b.children[0].textContent = "ABC"[k]; b.children[1].textContent = txt;
+    b.children[0].textContent = "ABCD"[k]; b.children[1].textContent = txt;
     b.onclick = () => answer(k);
     box.append(b);
   });
@@ -2478,6 +2649,7 @@ function openQ(originalIndex) {
   const Q = QUESTIONS[qIdx], box = $("opts");
   if (Q.steps) { openScenario(qIdx); return; }
   if (Q.type === 'short') { openFairShortQuestion(qIdx); return; }
+  if (Q.type === 'tf' || Q.type === 'match' || Q.type === 'fill') { openFairInteractiveQuestion(qIdx); return; }
   scnStep = -1; $("scn").hidden = true; $("scn").innerHTML = ""; box.hidden = false; $("next").textContent = "Tiếp tục";
   const answeredCount = results.filter(r => r !== null).length + 1;
   const raceTag = (lastWinnerMeta && lastWinnerMeta.qIndex === qIdx)
@@ -2490,7 +2662,7 @@ $("qText").textContent = `Câu ${qIdx + 1}: ${Q.q}`;
     const b = document.createElement("button");
     b.type = "button"; b.className = "opt";
     b.innerHTML = '<span class="ltr"></span><span></span>';
-    b.children[0].textContent = "ABC"[k]; b.children[1].textContent = txt;
+    b.children[0].textContent = "ABCD"[k]; b.children[1].textContent = txt;
     b.onclick = () => answer(k);
     box.append(b);
   });
@@ -2510,7 +2682,7 @@ function answer(k) {
   const m = pickResponseMeme(ok), mb = $("meme");
   $("verdict").textContent = ok ? MSG_RIGHT : MSG_WRONG;
   $("verdict").className = "verdict " + (ok ? "good" : "bad");
-  $("answerLine").textContent = (ok ? "" : "Đáp án đúng: " + "ABC"[Q.correct] + ". " + Q.options[Q.correct] + ". ") + (Q.explain || "");
+  $("answerLine").textContent = (ok ? "" : "Đáp án đúng: " + "ABCD"[Q.correct] + ". " + Q.options[Q.correct] + ". ") + (Q.explain || "");
   mb.innerHTML = "";
   // Dừng tiếng/clip của phản hồi trước, rồi phát âm thanh riêng nếu meme có.
   playSound(m, ok);
@@ -2552,6 +2724,7 @@ $("next").onclick = () => {
   if (Qn.steps && scnStep < Qn.steps.length - 1) { scnStep++; showScenarioStep(); return; }
   $("scn").hidden = true; $("scn").innerHTML = ""; scnStep = -1;
   modal.hidden = true;
+  setFairEssayTypingLock(false);
   document.activeElement.blur();
   if (window.FairProgress && QUESTIONS[curQ] && QUESTIONS[curQ].id) {
     window.FairProgress.record(QUESTIONS[curQ], results[curQ]);
@@ -2564,33 +2737,120 @@ $("next").onclick = () => {
   else if (results.every(r => r !== null)) showFinal(); else locked = false;
 };
 
-// Tổng kết và chơi lại
-function showFinal() {
-  const c = results.filter(Boolean).length;
-  const progress = (window.CauHoi300 && window.CauHoi300.getProgress) ? window.CauHoi300.getProgress() : null;
-  const totalDone = progress ? progress.total : c;
-  const complete = progress ? progress.complete : totalDone >= 30;
-  $("fTitle").textContent = complete ? "🎉 Hoàn thành 30/30 câu!" : `✅ Hoàn thành quầy này (${totalDone}/30 câu)`;
-  $("fScore").textContent = score;
-  $("fOk").textContent = c + "/" + N;
-  $("fNote").textContent = complete
-    ? "Em đã trả lời đủ 30 câu của lượt chơi. Hãy quay lại trang chủ để chọn học sinh tiếp theo."
-    : `Em đã trả lời ${totalDone}/30 câu. Hãy sang hai quầy còn lại để hoàn thành đủ 30 câu.`;
-  $("final").hidden = false;
-  $("again").textContent = complete ? "↩ Quay lại chọn học sinh" : "↩ Về trang chủ";
-  $("again").focus();
-  if (window.FairProgress) window.FairProgress.refresh();
+// ===== TỔNG KẾT LƯỢT: hiện Bao Lì Xì Tết theo Điểm số + Độ khó =====
+const FAIR_STALL = 'horse';
+const FAIR_STALL_NAME = 'Đua Ngựa';
+function fairPlayerInfo() {
+  let name = 'Học sinh', diff = '', diffLabel = '';
+  try {
+    const raw = localStorage.getItem('fair_player_state');
+    if (raw) { const p = JSON.parse(raw) || {}; if (p.studentName) name = p.studentName; if (p.difficulty) diff = p.difficulty; if (p.difficultyLabel) diffLabel = p.difficultyLabel; }
+  } catch (e) {}
+  try {
+    if (window.CauHoi300 && window.CauHoi300.getProgress) {
+      const pr = window.CauHoi300.getProgress();
+      if (pr && pr.studentName) { name = pr.studentName; diff = pr.difficulty || diff; diffLabel = pr.difficultyLabel || diffLabel; }
+    }
+  } catch (e) {}
+  return { name, diff, diffLabel: diffLabel || (diff || '').toUpperCase() || 'TRUNG BÌNH' };
 }
-$("again").onclick = () => {
-  if (window.parent !== window) {
-    try { parent.postMessage({ fairClose: 1 }, '*'); } catch (err) {}
-  } else {
-    location.href = 'index (6).html';
+function lixiLocalMoney(s, d) {
+  const row = { easy: [200000, 100000, 50000, 20000], medium: [300000, 200000, 100000, 50000], hard: [500000, 300000, 200000, 100000] }[d] || [300000, 200000, 100000, 50000];
+  if (s >= 90) return row[0];
+  if (s >= 70) return row[1];
+  if (s >= 50) return row[2];
+  return row[3];
+}
+let lixiMoney = 0, lixiRewarded = false;
+function showLixi() {
+  if (window.__lixiShown) return;
+  window.__lixiShown = true;
+  const info = fairPlayerInfo();
+  const correct = results.filter(Boolean).length;
+  const total = Math.max(1, N);
+  const scorePct = Math.round(correct / total * 100);
+  lixiMoney = (window.CauHoi300 && window.CauHoi300.calcEnvelope)
+    ? window.CauHoi300.calcEnvelope(scorePct, info.diff)
+    : lixiLocalMoney(scorePct, info.diff);
+  const sub = $("lixiSub");
+  if (sub) sub.textContent = `Học sinh: ${info.name} • Độ khó: ${info.diffLabel} • Tiến độ: ${correct}/${total} câu • Điểm: ${scorePct}/100 đ`;
+  $("lixiResult").hidden = true;
+  $("lixiEnd").hidden = true;
+  $("lixiOpen").hidden = false;
+  $("lixi").classList.remove("opened");
+  $("lixi").hidden = false;
+  // Báo trang hội chợ: học sinh đã hoàn thành lượt tại quầy này.
+  try { if (window.parent !== window) parent.postMessage({ fairStallComplete: FAIR_STALL, stallName: FAIR_STALL_NAME, score: scorePct, money: lixiMoney }, '*'); } catch (e) {}
+}
+$("lixiOpen").onclick = () => {
+  $("lixiOpen").hidden = true;
+  $("lixi").classList.add("opened");
+  const info = fairPlayerInfo();
+  const correct = results.filter(Boolean).length;
+  const total = Math.max(1, N);
+  const scorePct = Math.round(correct / total * 100);
+  $("lixiMoney").textContent = (window.CauHoi300 && window.CauHoi300.formatMoney)
+    ? window.CauHoi300.formatMoney(lixiMoney)
+    : (lixiMoney.toLocaleString('vi-VN') + ' VNĐ');
+  $("lixiGrats").textContent = `🧧 Chúc mừng ${info.name}! Phong bao đỏ may mắn đầu năm – hanh thông, học giỏi, an khang!`;
+  $("lixiResult").hidden = false;
+  $("lixiEnd").hidden = false;
+  // Chuỗi tuyệt đối 10/10: thêm danh hiệu Bậc Thầy Xuân An Toàn + pháo hoa lớn.
+  const cq = window.CauHoi300;
+  const combo = (cq && typeof cq.getCombo === 'function') ? cq.getCombo() : null;
+  const totalN = (cq && cq.perStall) ? cq.perStall : 10;
+  if (combo && totalN >= 10 && combo.count >= totalN) {
+    const card = document.querySelector('#lixi .lixi-card');
+    if (card && !card.querySelector('.lixi-master')) {
+      const p = document.createElement('p');
+      p.className = 'lixi-master';
+      p.textContent = '🏆 BẬC THẦY XUÂN AN TOÀN (COMBO TUYỆT ĐỐI 10/10)';
+      p.style.cssText = 'margin:10px 0;padding:10px 14px;border-radius:12px;border:2px solid #ffd166;background:linear-gradient(135deg,#b5172c,#7a0d1c);color:#ffe08a;font:800 16px/1.35 Arial,sans-serif;text-align:center;box-shadow:0 0 26px rgba(255,209,102,.55)';
+      const title = card.querySelector('.lixi-title');
+      if (title && title.parentNode === card) card.insertBefore(p, title.nextSibling);
+      else card.insertBefore(p, card.firstChild);
+    }
+    if (cq.comboFx) {
+      try { if (typeof cq.comboFx.fireworks === 'function') cq.comboFx.fireworks(); } catch (e) {}
+      try { if (typeof cq.comboFx.boom === 'function') cq.comboFx.boom(); } catch (e) {}
+    }
   }
+  if (!lixiRewarded) {
+    lixiRewarded = true;
+    try {
+      if (window.CauHoi300 && window.CauHoi300.addReward) {
+        window.CauHoi300.addReward({ studentName: info.name, difficulty: info.diff, difficultyLabel: info.diffLabel, stall: FAIR_STALL, stallName: FAIR_STALL_NAME, correct, total, score: scorePct, money: lixiMoney });
+      }
+    } catch (e) {}
+  }
+  launchLixiCelebration();
 };
+$("lixiEnd").onclick = () => {
+  if (window.parent !== window) { try { parent.postMessage({ fairEndRound: 1 }, '*'); } catch (e) {} }
+  else { location.href = 'index (6).html'; }
+};
+function launchLixiCelebration() {
+  const cv = $("lixiCanvas");
+  if (!cv) return;
+  const ctx = cv.getContext("2d");
+  const W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
+  const colors = ['#ffd166', '#ff4fa3', '#2ee6a6', '#38bdf8', '#ffe08a', '#ff8a3d'];
+  const parts = [];
+  for (let i = 0; i < 170; i++) parts.push({ x: Math.random() * W, y: -20 - Math.random() * H * 0.5, vx: (Math.random() - 0.5) * 3.2, vy: 2 + Math.random() * 4.2, s: 6 + Math.random() * 8, c: colors[i % colors.length], r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.32 });
+  const start = performance.now();
+  (function frame(now) {
+    const t = now - start;
+    ctx.clearRect(0, 0, W, H);
+    parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.r += p.vr; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * 0.6); ctx.restore(); });
+    if (t < 2800) requestAnimationFrame(frame); else ctx.clearRect(0, 0, W, H);
+  })(start);
+}
+function showFinal() { showLixi(); }
 
 // Điều khiển: phím ENTER hoặc nút Bắn
 document.addEventListener("keydown", e => {
+  if (window.__fairEssayTyping || !modal.hidden) return;
+  if (e.target && /^(TEXTAREA|INPUT|SELECT)$/i.test(e.target.tagName)) return;
   if (e.key === "Enter" && !e.repeat && e.target.tagName !== "BUTTON") { e.preventDefault(); go(); }
 });
 $("fireBtn").onclick = go;
@@ -2955,11 +3215,11 @@ const Race3DEngine = (function () {
   let raceAssetLoadPromise = null;
 
   // Race direction is +X (from START_X to FINISH_X).
-  // The supplied horse.glb and duck.glb both use +Z as their forward axis.
-  // Rotate both +90 degrees around Y so their heads face the finish line (+X).
-  // NOTE: duck.glb must stay at +Math.PI/2; -Math.PI/2 points it backwards.
+  // horse.glb uses +Z as its forward axis, so rotate it +90 degrees to face +X.
+  // The duck.glb loaded by the fair already faces +X at yaw 0; the old +90°
+  // turned the whole flock sideways/backwards, so keep ducks at 0°.
   const HORSE_MODEL_YAW = Math.PI / 2;
-  let DUCK_MODEL_YAW = Math.PI / 2; // duck.glb gốc quay đầu về +X khi xoay +90°; rubber_duck.glb của hội chợ thì ngược lại
+  let DUCK_MODEL_YAW = 0; // assets/models/duck.glb đã hướng đầu về +X (vạch đích)
   let clouds = [], pennants = [], animatedFans = [];
   let racers = [], obstacles = [], boosts = [], particles = [], confetti = [];
 
@@ -2982,7 +3242,9 @@ const Race3DEngine = (function () {
   let lastTs = 0;
   let nextAnimalSoundTime = 0;
   let rafId = null;
-  let currentCandidates = []; // [{ qIndex, displayNum, label }]
+  let currentCandidates = []; // [{ qIndex, displayNum, label, isPlayer }]
+  let raceOutcome = 'random'; // 'win' | 'lose' | 'random'
+  let raceStudentName = 'Học sinh';
 
   function createPineTree3D(scale) {
     const tree = new THREE.Group();
@@ -3593,47 +3855,66 @@ const Race3DEngine = (function () {
     });
   }
 
-  function createLabelSprite(num, text, yPos, accentColor = 0xfacc15) {
+  function createLabelSprite(num, text, yPos, accentColor = 0xfacc15, isPlayer = false) {
     const c = document.createElement('canvas');
-    c.width = 280;
-    c.height = 80;
+    c.width = 520;
+    c.height = 96;
     const ctx = c.getContext('2d');
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+    if (isPlayer) {
+      const grad = ctx.createLinearGradient(12, 12, 508, 84);
+      grad.addColorStop(0, '#991b1b');
+      grad.addColorStop(0.5, '#7f1d1d');
+      grad.addColorStop(1, '#450a0a');
+      ctx.fillStyle = grad;
+    } else {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+    }
     ctx.beginPath();
-    ctx.roundRect(14, 14, 252, 52, 14);
+    ctx.roundRect(12, 12, 496, 72, 18);
     ctx.fill();
 
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = '#' + new THREE.Color(accentColor).getHexString();
+    ctx.lineWidth = isPlayer ? 4.5 : 2.5;
+    ctx.strokeStyle = isPlayer ? '#fde047' : ('#' + new THREE.Color(accentColor).getHexString());
     ctx.stroke();
 
-    ctx.fillStyle = '#' + new THREE.Color(accentColor).getHexString();
+    ctx.fillStyle = isPlayer ? '#fde047' : ('#' + new THREE.Color(accentColor).getHexString());
     ctx.beginPath();
-    ctx.arc(46, 40, 17, 0, Math.PI * 2);
+    ctx.arc(52, 48, 22, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 18px "Baloo 2", Segoe UI, sans-serif';
+    ctx.fillStyle = isPlayer ? '#7f1d1d' : '#0f172a';
+    ctx.font = isPlayer ? 'bold 24px "Baloo 2", Segoe UI, sans-serif' : 'bold 21px "Baloo 2", Segoe UI, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(num), 46, 41);
+    ctx.fillText(isPlayer ? '👑' : String(num), 52, 49);
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 21px "Baloo 2", Segoe UI, sans-serif';
+    const displayText = String(text || '');
+    let fontSize = isPlayer ? 27 : 24;
+    const maxTextWidth = 408;
+    ctx.font = `bold ${fontSize}px "Baloo 2", Segoe UI, sans-serif`;
+    while (fontSize > 16 && ctx.measureText(displayText).width > maxTextWidth) {
+      fontSize -= 1;
+      ctx.font = `bold ${fontSize}px "Baloo 2", Segoe UI, sans-serif`;
+    }
+
+    ctx.fillStyle = isPlayer ? '#fef08a' : '#f8fafc';
     ctx.textAlign = 'left';
-    ctx.fillText(text.slice(0, 13), 72, 41);
+    ctx.fillText(displayText, 86, 49, maxTextWidth);
 
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     const sprite = new THREE.Sprite(
-      new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.94, depthTest: true, depthWrite: false })
+      new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: isPlayer ? 0.99 : 0.93, depthTest: true, depthWrite: false })
     );
-    // Smaller, readable lane tags; depth testing prevents distant tags from
-    // painting over the animal in front of them.
-    sprite.scale.set(2.35, 0.67, 1);
+    if (isPlayer) {
+      sprite.scale.set(3.85, 0.74, 1);
+      sprite.renderOrder = 12;
+    } else {
+      sprite.scale.set(3.2, 0.62, 1);
+      sprite.renderOrder = 8;
+    }
     sprite.position.set(0, yPos, 0);
-    sprite.renderOrder = 8;
     return sprite;
   }
 
@@ -3699,7 +3980,7 @@ const Race3DEngine = (function () {
 
       horseGltfAsset = horseResult;
       duckGltfAsset = duckResult;
-      if (duckResult && /rubber_duck/i.test(duckResult.__srcUrl || '')) DUCK_MODEL_YAW = -Math.PI / 2;
+      if (duckResult && /rubber_duck/i.test(duckResult.__srcUrl || '')) DUCK_MODEL_YAW = Math.PI / 2; // rubber_duck.glb hướng +Z, xoay +90° để về +X
 
       if (hdrResult && renderer && scene) {
         try {
@@ -3797,10 +4078,19 @@ const Race3DEngine = (function () {
   ];
   const LANE_SCALE_FACTORS = [1.00, 1.05, 0.96, 1.02, 0.98, 0.95, 1.08, 1.03, 0.97, 1.01];
 
-  function getLaneProfile(type, laneIndex) {
+  function getLaneProfile(type, laneIndex, isPlayer = false) {
+    if (isPlayer) {
+      if (type === 'horse') {
+        return { name: 'Chiến mã Vàng', coat: 0xf6c945, mane: 0x7c2d12, accent: 0xfacc15, secondary: 0xfff3b0, accessory: 'crown', laneIndex };
+      }
+      return { name: 'Vàng quán quân', coat: 0xffd52e, accent: 0xfacc15, accessory: 'crown', laneIndex };
+    }
     const palette = type === 'horse' ? HORSE_LANE_PROFILES : DUCK_LANE_PROFILES;
     const base = palette[laneIndex % palette.length];
     const profile = { ...base, laneIndex };
+    if (type === 'duck' && profile.accessory === 'crown') {
+      profile.accessory = ['cowboy', 'sunglasses', 'bow', 'flag'][laneIndex % 4];
+    }
     // Lane 6+ keeps the requested silver/pink family while using a lane-specific accent.
     if (laneIndex >= 5) {
       const accent = new THREE.Color().setHSL((laneIndex * 0.137 + 0.08) % 1, 0.78, 0.53);
@@ -3810,7 +4100,7 @@ const Race3DEngine = (function () {
         profile.mane = new THREE.Color(0x475569).offsetHSL(0, 0, ((laneIndex % 3) - 1) * 0.05).getHex();
       } else {
         profile.coat = new THREE.Color(0xf1a7c7).offsetHSL(((laneIndex % 4) - 1.5) * 0.018, 0.035, ((laneIndex % 3) - 1) * 0.025).getHex();
-        profile.accessory = ['flag', 'crown', 'sunglasses', 'cowboy', 'bow'][laneIndex % 5];
+        profile.accessory = ['flag', 'sunglasses', 'cowboy', 'bow'][laneIndex % 4];
       }
     }
     return profile;
@@ -3845,7 +4135,7 @@ const Race3DEngine = (function () {
     return found ? merged : null;
   }
 
-  function addHorseLaneAccessories(bodyGroup, profile, fullBounds, torsoBounds, laneIndex, neckBounds = null) {
+  function addHorseLaneAccessories(bodyGroup, profile, fullBounds, torsoBounds, laneIndex, neckBounds = null, headBounds = null) {
     const group = new THREE.Group();
     group.name = `HorseLaneAccessories_${laneIndex + 1}`;
     const tack = pbrAccessoryMaterial(profile.accent, 0.56, 0.06);
@@ -3909,6 +4199,26 @@ const Race3DEngine = (function () {
     accessoryMesh(group, new THREE.BoxGeometry(fullSize.x * 0.10, fullSize.y * 0.045, 0.025), tack,
       [flagX + fullSize.x * 0.045, flagY + poleHeight * 0.25, fullBounds.max.z - fullSize.z * 0.10],
       [0, 0, -0.08]);
+
+    if (profile.accessory === 'crown') {
+      const crownGold = pbrAccessoryMaterial(0xfacc15, 0.2, 0.8);
+      const gemWhite = pbrAccessoryMaterial(0xfff8e8, 0.22, 0.1);
+      const hSize = headBounds ? headBounds.getSize(new THREE.Vector3()) : new THREE.Vector3(fullSize.x * 0.24, fullSize.y * 0.26, fullSize.z * 0.34);
+      const hCenter = headBounds ? headBounds.getCenter(new THREE.Vector3()) : new THREE.Vector3(fullBounds.min.x + fullSize.x * 0.82, fullBounds.min.y + fullSize.y * 0.84, fullBounds.getCenter(new THREE.Vector3()).z);
+      const hTop = headBounds ? headBounds.max.y : fullBounds.min.y + fullSize.y * 0.96;
+      const crownR = THREE.MathUtils.clamp(Math.min(hSize.x, hSize.z) * 0.34, 0.10, 0.22);
+      const crownH = THREE.MathUtils.clamp(hSize.y * 0.22, 0.08, 0.15);
+      const baseY = hTop + 0.03 + crownH * 0.5;
+      accessoryMesh(group, new THREE.CylinderGeometry(crownR * 0.78, crownR, crownH, 20), crownGold,
+        [hCenter.x, baseY, hCenter.z]);
+      for (let tooth = 0; tooth < 5; tooth++) {
+        const a = tooth / 5 * Math.PI * 2;
+        accessoryMesh(group, new THREE.ConeGeometry(crownR * 0.18, crownH * 0.72, 7), crownGold,
+          [hCenter.x + Math.cos(a) * crownR * 0.72, baseY + crownH * 0.52, hCenter.z + Math.sin(a) * crownR * 0.72]);
+      }
+      accessoryMesh(group, new THREE.SphereGeometry(0.026, 10, 8), gemWhite,
+        [hCenter.x, baseY + crownH * 0.79, hCenter.z]);
+    }
 
     bodyGroup.add(group);
     return group;
@@ -4088,13 +4398,13 @@ const Race3DEngine = (function () {
     return looksLikeBodyMass || DUCK_BODY_MESH_PATTERN.test(names);
   }
 
-  function createMissingAnimalMarker(type, num, label, scale, accentColor, laneIndex) {
+  function createMissingAnimalMarker(type, num, label, scale, accentColor, laneIndex, isPlayer = false) {
     // Deliberately no procedural animal geometry: missing GLBs show a clear lane marker only.
     const root = new THREE.Group();
     const bodyGroup = new THREE.Group();
     root.add(bodyGroup);
     const badgeText = type === 'horse' ? 'THIẾU horse.glb' : 'THIẾU duck.glb';
-    bodyGroup.add(createLabelSprite(num, `${badgeText} · ${label}`, 1.65, accentColor));
+    bodyGroup.add(createLabelSprite(num, `${badgeText} · ${label}`, 1.65, accentColor, isPlayer));
     const dummy = () => new THREE.Group();
     const timeOffset = ((laneIndex * 0.19) + (laneIndex % 3) * 0.07) % 1.15;
     if (type === 'duck') {
@@ -4112,7 +4422,7 @@ const Race3DEngine = (function () {
     return { root, bodyGroup, headGroup, tailGroup, legFL, legFR, legBL, legBR, hoofFlames: [], mixer: null, timeOffset };
   }
 
-  function createLoadedAnimal3D(asset, profile, num, label, scale, type, laneIndex) {
+  function createLoadedAnimal3D(asset, profile, num, label, scale, type, laneIndex, isPlayer = false) {
     // SkeletonUtils is required for independent skeletons and animation state per lane.
     const model = SkeletonUtils.clone(asset.scene);
     model.name = `${type.toUpperCase()}_LANE_${laneIndex + 1}`;
@@ -4194,11 +4504,11 @@ const Race3DEngine = (function () {
     const duckHeadBounds = type === 'duck' ? getNamedObjectBounds(model, /head|face|skull/i) : null;
     const duckBeakBounds = type === 'duck' ? getNamedObjectBounds(model, /beak|bill/i) : null;
     if (type === 'horse') {
-      addHorseLaneAccessories(bodyGroup, profile, modelBounds, torsoBounds, laneIndex, horseNeckBounds || horseHeadBounds);
+      addHorseLaneAccessories(bodyGroup, profile, modelBounds, torsoBounds, laneIndex, horseNeckBounds || horseHeadBounds, horseHeadBounds);
     } else {
       addDuckLaneAccessories(bodyGroup, profile, modelBounds, duckHeadBounds, duckBeakBounds, laneIndex);
     }
-    bodyGroup.add(createLabelSprite(num, label, modelBounds.max.y + Math.max(0.32, modelSize.y * 0.16), profile.accent));
+    bodyGroup.add(createLabelSprite(num, label, modelBounds.max.y + Math.max(0.32, modelSize.y * 0.16), profile.accent, isPlayer));
     root.scale.setScalar(scale);
 
     const animationClips = asset.animations || [];
@@ -4349,13 +4659,14 @@ const Race3DEngine = (function () {
       const zLane = laneStartZ + laneStep * (i + 0.5);
       const prev = savedProgress[i];
 
-      const laneScale = scale * LANE_SCALE_FACTORS[i % LANE_SCALE_FACTORS.length];
+      const isPlayer = Boolean(cand.isPlayer);
+      const laneScale = scale * LANE_SCALE_FACTORS[i % LANE_SCALE_FACTORS.length] * (isPlayer ? 1.06 : 1.0);
       const animalType = isDuck ? 'duck' : 'horse';
-      const profile = getLaneProfile(animalType, i);
+      const profile = getLaneProfile(animalType, i, isPlayer);
       const asset = isDuck ? duckGltfAsset : horseGltfAsset;
       const built = asset
-        ? createLoadedAnimal3D(asset, profile, cand.displayNum, cand.label, laneScale, animalType, i)
-        : createMissingAnimalMarker(animalType, cand.displayNum, cand.label, laneScale, profile.accent, i);
+        ? createLoadedAnimal3D(asset, profile, cand.displayNum, cand.label, laneScale, animalType, i, isPlayer)
+        : createMissingAnimalMarker(animalType, cand.displayNum, cand.label, laneScale, profile.accent, i, isPlayer);
 
       if (!(asset && animalType === 'duck')) {
         try { addOutline(built.root); } catch (e) {}
@@ -4372,6 +4683,7 @@ const Race3DEngine = (function () {
         qIndex: cand.qIndex,
         displayNum: cand.displayNum,
         label: cand.label,
+        isPlayer,
         x: startX,
         z: startZ,
         baseZ: zLane,
@@ -4379,8 +4691,8 @@ const Race3DEngine = (function () {
         jumpY: 0,
         jumpVy: 0,
         scale: laneScale,
-        baseSpeed: prev ? prev.baseSpeed : (6.8 + Math.random() * 4.8),
-        jitter: prev ? prev.jitter : (3.4 + Math.random() * 4.4),
+        baseSpeed: prev ? prev.baseSpeed : (isPlayer && raceOutcome === 'win' ? 9.6 : (!isPlayer && raceOutcome === 'lose' && i === 0 ? 9.8 : (6.8 + Math.random() * 4.2))),
+        jitter: prev ? prev.jitter : (3.0 + Math.random() * 3.8),
         turboTimer: prev ? prev.turboTimer : 0,
         slowTimer: prev ? prev.slowTimer : 0,
         surgeTimer: prev ? prev.surgeTimer : 0,
@@ -4591,22 +4903,56 @@ const Race3DEngine = (function () {
       }
 
       if (left <= 0) {
-        onRaceFinished(leader, 'Hết giờ — thí sinh dẫn đầu giành chiến thắng!');
+        let finalWinner = leader;
+        if (raceOutcome === 'win') {
+          finalWinner = racers.find(r => r.isPlayer) || leader;
+        } else if (raceOutcome === 'lose') {
+          const bossLeader = racers.filter(r => !r.isPlayer).sort((a, b) => b.x - a.x)[0];
+          if (bossLeader) finalWinner = bossLeader;
+        }
+        onRaceFinished(finalWinner, 'Hết giờ — thí sinh dẫn đầu giành chiến thắng!');
       } else {
         let winner = null;
         const progressRatio = Math.min(1, raceElapsedMs / raceDurationMs);
+        const playerRacer = racers.find(r => r.isPlayer) || null;
+        const bossLeader = racers.filter(r => !r.isPlayer).sort((a, b) => b.x - a.x)[0] || null;
 
         racers.forEach(r => {
           if (r.turboTimer > 0) r.turboTimer -= dt;
           if (r.slowTimer > 0) r.slowTimer -= dt;
           if (r.surgeTimer > 0) r.surgeTimer -= dt;
 
-          if (Math.random() < 0.045) {
-            const comebackBoost = (progressRatio > 0.55 && r.x < leader.x - 4) ? 3.5 : 0;
-            r.baseSpeed = 5.6 + Math.random() * 6.8 + comebackBoost;
-          }
-          if (progressRatio > 0.65 && Math.random() < 0.015) {
-            r.surgeTimer = 1.1;
+          if (raceOutcome === 'win') {
+            if (r.isPlayer) {
+              if (progressRatio > 0.25) r.turboTimer = Math.max(r.turboTimer, 0.35);
+              if (progressRatio > 0.50) r.surgeTimer = Math.max(r.surgeTimer, 0.35);
+              r.slowTimer = 0;
+              r.baseSpeed = Math.max(r.baseSpeed, 10.6 + progressRatio * 3.8);
+            } else if (Math.random() < 0.045) {
+              r.baseSpeed = 5.4 + Math.random() * 4.4;
+            }
+          } else if (raceOutcome === 'lose') {
+            if (r.isPlayer) {
+              r.turboTimer = 0;
+              r.surgeTimer = 0;
+              r.baseSpeed = Math.min(r.baseSpeed, 6.2);
+            } else {
+              if (r === bossLeader && progressRatio > 0.30) {
+                r.surgeTimer = Math.max(r.surgeTimer, 0.35);
+                r.slowTimer = 0;
+                r.baseSpeed = Math.max(r.baseSpeed, 10.4 + progressRatio * 3.2);
+              } else if (Math.random() < 0.045) {
+                r.baseSpeed = 7.4 + Math.random() * 4.6;
+              }
+            }
+          } else {
+            if (Math.random() < 0.045) {
+              const comebackBoost = (progressRatio > 0.55 && r.x < leader.x - 4) ? 3.5 : 0;
+              r.baseSpeed = 5.6 + Math.random() * 6.8 + comebackBoost;
+            }
+            if (progressRatio > 0.65 && Math.random() < 0.015) {
+              r.surgeTimer = 1.1;
+            }
           }
 
           let mult = 1.0;
@@ -4622,7 +4968,9 @@ const Race3DEngine = (function () {
             if (currentMode === 'duck') {
               if (ob.hitCooldown <= 0 && Math.abs(r.x - ob.x) < 1.35 && Math.abs(r.z - ob.z) < 1.35) {
                 ob.hitCooldown = 0.7;
-                r.slowTimer = 0.85;
+                if (!(raceOutcome === 'win' && r.isPlayer)) {
+                  r.slowTimer = 0.85;
+                }
                 r.zOffset += (r.z >= ob.z ? 1 : -1) * 0.65;
                 SoundFX.playHit();
               }
@@ -4634,7 +4982,9 @@ const Race3DEngine = (function () {
                   ob.hitCooldown = 0.55;
                 } else if (Math.abs(distX) < 0.75 && r.jumpY < 0.55) {
                   ob.hitCooldown = 0.75;
-                  r.slowTimer = 0.85;
+                  if (!(raceOutcome === 'win' && r.isPlayer)) {
+                    r.slowTimer = 0.85;
+                  }
                   r.zOffset += (r.z >= ob.z ? 1 : -1) * 0.55;
                   SoundFX.playHit();
                 }
@@ -4647,7 +4997,9 @@ const Race3DEngine = (function () {
               b.active = false;
               b.mesh.visible = false;
               b.respawnTimer = 4.5;
-              r.turboTimer = 1.65;
+              if (!(raceOutcome === 'lose' && r.isPlayer)) {
+                r.turboTimer = 1.65;
+              }
               SoundFX.playTurbo();
             }
           });
@@ -4663,6 +5015,14 @@ const Race3DEngine = (function () {
 
           r.zOffset *= Math.pow(0.25, dt);
           r.z = r.baseZ + r.zOffset;
+
+          if (raceOutcome === 'win' && !r.isPlayer && playerRacer && playerRacer.x < FINISH_X) {
+            r.x = Math.min(r.x, FINISH_X - 0.85);
+          }
+          if (raceOutcome === 'lose' && r.isPlayer) {
+            if (bossLeader) r.x = Math.min(r.x, Math.max(START_X, bossLeader.x - 1.35));
+            r.x = Math.min(r.x, FINISH_X - 1.6);
+          }
 
           if (r.x >= FINISH_X) {
             r.x = FINISH_X;
@@ -4855,6 +5215,21 @@ const Race3DEngine = (function () {
 
   let resolveRacePromise = null;
 
+  function closeRaceOverlay(resultPayload) {
+    isActiveOverlay = false;
+    isCelebrating = false;
+    if (rafId) cancelAnimationFrame(rafId);
+    SoundFX.stopBgmLoop();
+    $("raceBox").hidden = true;
+    const actionsEl = $("r3dWinnerActions");
+    if (actionsEl) actionsEl.hidden = true;
+    if (resolveRacePromise) {
+      const done = resolveRacePromise;
+      resolveRacePromise = null;
+      done(resultPayload);
+    }
+  }
+
   function onRaceFinished(winner, reasonText) {
     isRacing = false;
     isCelebrating = true;
@@ -4864,35 +5239,54 @@ const Race3DEngine = (function () {
 
     SoundFX.setWaterVolume(0.012);
     SoundFX.setBgmMode('quiet', 1.0);
-    SoundFX.playFanfare();
+    if (raceOutcome !== 'lose') SoundFX.playFanfare();
     if (currentMode === 'horse') SoundFX.playNeigh();
     else SoundFX.playQuack();
 
     launchCelebration(winnerObj.x, winnerObj.z);
 
     const icon = currentMode === 'duck' ? '🦆' : '🐎';
-    $("r3dWinnerTitle").textContent = `🏆 ${icon} #${winnerObj.displayNum} ${winnerObj.label} về nhất!`;
-    $("r3dWinnerSub").textContent = `${reasonText} Đang mở câu hỏi...`;
+    const actionsEl = $("r3dWinnerActions");
+    const retryBtn = $("r3dRetryBtn");
+    const nextBtn = $("r3dNextBtn");
+
+    if (raceOutcome === 'lose') {
+      const noun = currentMode === 'duck' ? 'Vịt' : 'Ngựa';
+      $("r3dWinnerTitle").textContent = `😢 Thua cuộc! ${icon} ${winnerObj.label} về nhất`;
+      $("r3dWinnerSub").textContent = `Rất tiếc! ${noun} của ${raceStudentName} về sau vì câu trả lời chưa đúng. Em có muốn làm lại câu này không?`;
+      if (actionsEl) actionsEl.hidden = false;
+      $("r3dWinnerCard").style.display = 'block';
+      if (retryBtn) {
+        retryBtn.onclick = () => closeRaceOverlay({ qIndex: winnerObj.qIndex, retry: true });
+        retryBtn.focus();
+      }
+      if (nextBtn) {
+        nextBtn.onclick = () => closeRaceOverlay({ qIndex: winnerObj.qIndex, retry: false });
+      }
+      return;
+    }
+
+    if (actionsEl) actionsEl.hidden = true;
+    if (raceOutcome === 'win') {
+      $("r3dWinnerTitle").textContent = `🏆 ${icon} ${winnerObj.label} về nhất!`;
+      $("r3dWinnerSub").textContent = `🎉 Chúc mừng chiến thắng! Em trả lời đúng (+${POINTS} điểm). Đang tiếp tục...`;
+    } else {
+      $("r3dWinnerTitle").textContent = `🏆 ${icon} #${winnerObj.displayNum} ${winnerObj.label} về nhất!`;
+      $("r3dWinnerSub").textContent = `${reasonText} Đang mở câu hỏi...`;
+    }
     $("r3dWinnerCard").style.display = 'block';
 
     setTimeout(() => {
-      isActiveOverlay = false;
-      isCelebrating = false;
-      if (rafId) cancelAnimationFrame(rafId);
-      SoundFX.stopBgmLoop();
-      $("raceBox").hidden = true;
-      if (resolveRacePromise) {
-        const done = resolveRacePromise;
-        resolveRacePromise = null;
-        done(winnerObj.qIndex);
-      }
-    }, 2000);
+      closeRaceOverlay(raceOutcome === 'random' ? winnerObj.qIndex : { qIndex: winnerObj.qIndex, retry: false });
+    }, 2100);
   }
 
-  async function runRace(candidates) {
+  async function runRace(candidates, options = {}) {
     initThreeScene();
     await loadRaceAssets();
     currentCandidates = candidates;
+    raceOutcome = (options && options.outcome) || 'random';
+    raceStudentName = (options && options.studentName) || 'Học sinh';
     // The overlay is visible by this point, so use its real rendered dimensions.
     if (renderer && camera) {
       const raceCanvas = $('race3dCanvas');
@@ -4928,6 +5322,8 @@ const Race3DEngine = (function () {
     buildTrackEntities(false);
     updateTimerDisplay(raceDurationMs);
 
+    const actionsEl = $("r3dWinnerActions");
+    if (actionsEl) actionsEl.hidden = true;
     $("r3dWinnerCard").style.display = 'none';
     $("r3dSlowmo").style.display = 'none';
     $("r3dBanner").style.display = 'block';
@@ -4935,8 +5331,8 @@ const Race3DEngine = (function () {
     $("r3dBanner").textContent = !requiredAnimalAsset
       ? `⚠️ Thiếu ./assets/models/${currentMode}.glb — đang hiển thị dấu làn thay vì mô hình cũ`
       : (currentMode === 'duck'
-        ? '🦆 Các chú vịt khác màu, phụ kiện riêng vào vị trí trên mặt hồ...'
-        : '🐎 Các chiến mã khác màu, yên và khăn choàng riêng vào vạch xuất phát...');
+        ? `🦆 Vịt của ${raceStudentName} và các Vịt của Ông Chủ vào vạch xuất phát...`
+        : `🐎 Ngựa của ${raceStudentName} và các Ngựa của Ông Chủ vào vạch xuất phát...`);
 
     $("raceBox").hidden = false;
     lastTs = performance.now();
@@ -4945,7 +5341,11 @@ const Race3DEngine = (function () {
     await wait(950);
 
     isRacing = true;
-    $("r3dBanner").textContent = '🔥 XUẤT PHÁT! Đua chọn câu hỏi!';
+    $("r3dBanner").textContent = raceOutcome === 'win'
+      ? `🔥 XUẤT PHÁT! ${currentMode === 'duck' ? 'Vịt' : 'Ngựa'} của ${raceStudentName} đang bứt tốc!`
+      : (raceOutcome === 'lose'
+        ? `🔥 XUẤT PHÁT! Cuộc đua thử thách với Ông Chủ!`
+        : '🔥 XUẤT PHÁT! Đua chọn câu hỏi!');
     SoundFX.startBgmLoop();
     SoundFX.setWaterVolume(currentMode === 'duck' ? 0.045 : 0);
     SoundFX.setBgmMode('race', 1.0);
@@ -5015,20 +5415,75 @@ if (window.__RACE_ONLY) {
   #fairIntro h2{margin:0 0 8px;font-size:28px;color:#ffd166}#fairIntro p{margin:8px 0 16px;line-height:1.5}
   #fairIntro button{font:700 20px Arial,sans-serif;border:2px solid #ffd166;border-radius:12px;background:#b5172c;color:#fff;padding:12px 28px;cursor:pointer}#fairIntro button:hover{background:#e63946}`;
   document.head.appendChild(st);
+  function getFairStudentName() {
+    try {
+      const raw = localStorage.getItem('fair_player_state');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.studentName && String(parsed.studentName).trim()) {
+          return String(parsed.studentName).trim();
+        }
+      }
+    } catch (e) {}
+    try {
+      if (window.CauHoi300 && typeof window.CauHoi300.getProgress === 'function') {
+        const p = window.CauHoi300.getProgress();
+        if (p && p.studentName && String(p.studentName).trim()) return String(p.studentName).trim();
+      }
+    } catch (e) {}
+    try {
+      const params = new URLSearchParams(location.search);
+      const s = params.get('student');
+      if (s && s.trim()) return s.trim();
+    } catch (e) {}
+    return 'Học sinh';
+  }
   async function startRound() {
     if (!results.some(r => r === null)) return;
     locked = true; curB = results.findIndex(r => r === null);
     openQ(curB);
   }
-  async function fairRaceReward() {
-    const candidates = QUESTIONS.map((_, i) => ({ qIndex: i, originalIndex: i, displayNum: i + 1, label: 'Câu ' + (i + 1) }));
-    if (typeof THREE === 'undefined' || !Race3DEngine || typeof Race3DEngine.runRace !== 'function') return;
-    try { await Race3DEngine.runRace(candidates); } catch (err) { console.warn('Không chạy được đua 3D:', err); }
+  async function fairRaceReward(didWin) {
+    const studentName = getFairStudentName();
+    const prefix = (RACE_DEFAULT_MODE === 'horse') ? 'Ngựa của ' : 'Vịt của ';
+    const candidates = [
+      { qIndex: curB, originalIndex: curB, displayNum: 1, label: prefix + 'Ông Chủ', isPlayer: false },
+      { qIndex: curB, originalIndex: curB, displayNum: 2, label: prefix + 'Ông Chủ', isPlayer: false },
+      { qIndex: curB, originalIndex: curB, displayNum: '★', label: prefix + studentName, isPlayer: true },
+      { qIndex: curB, originalIndex: curB, displayNum: 4, label: prefix + 'Ông Chủ', isPlayer: false },
+      { qIndex: curB, originalIndex: curB, displayNum: 5, label: prefix + 'Ông Chủ', isPlayer: false }
+    ];
+    if (typeof THREE === 'undefined' || !Race3DEngine || typeof Race3DEngine.runRace !== 'function') {
+      return { retry: false };
+    }
+    try {
+      return await Race3DEngine.runRace(candidates, {
+        outcome: didWin ? 'win' : 'lose',
+        studentName
+      });
+    } catch (err) {
+      console.warn('Không chạy được đua 3D:', err);
+      return { retry: false };
+    }
   }
   window.__fairAfterAnswer = async function () {
-    await fairRaceReward();
-    if (results.every(r => r !== null)) showFinal();
-    else { locked = false; startRound(); }
+    const wasCorrect = !!results[curB];
+    const raceResult = await fairRaceReward(wasCorrect);
+    if (raceResult && raceResult.retry) {
+      results[curB] = null;
+      const t = tiles[curB];
+      if (t) {
+        t.classList.remove("ok", "bad", "gone", "hit");
+        const lb = t.querySelector(".lb");
+        if (lb) lb.textContent = curB + 1;
+      }
+      updateScore();
+      locked = true;
+      openQ(curB);
+      return;
+    }
+    if (results.every(r => r !== null)) { showFinal(); return; }
+    locked = false; startRound();
   };
   const intro = document.createElement('div'); intro.id = 'fairIntro';
   intro.innerHTML = `<div class="fc"><h2>🐎 ĐUA NGỰA – XẠ THỦ NÓI KHÔNG VỚI MA TÚY</h2><p>Trả lời câu hỏi trước, sau đó các chiến mã sẽ đua. Mỗi câu trả lời đều có meme!<br>Có ${N} câu hỏi.</p><button id="fairGo">▶ Bắt đầu trả lời</button></div>`;
@@ -5053,7 +5508,12 @@ window.addEventListener("DOMContentLoaded", () => {
 <button id="fairExit" type="button">✕ Thoát</button>
 <style>#fairExit{position:fixed;top:12px;right:12px;z-index:100000;padding:8px 16px;border-radius:10px;border:1px solid #ffd166;background:rgba(120,15,25,.92);color:#fff3c4;font:700 14px Arial,sans-serif;cursor:pointer}#fairExit:hover{background:#b5172c}</style>
 <script>
-function fairExit(){ if (window.parent !== window) parent.postMessage({ fairClose: 1 }, '*'); else if (history.length > 1) history.back(); else window.close(); }
+function fairExit(){
+  if (typeof setFairEssayTypingLock === 'function') setFairEssayTypingLock(false);
+  if (window.parent !== window) parent.postMessage({ fairEssayTyping: false, fairClose: 1 }, '*');
+  else if (history.length > 1) history.back();
+  else window.close();
+}
 document.getElementById('fairExit').addEventListener('click', fairExit);
 </script>
 
@@ -5077,26 +5537,66 @@ document.getElementById('fairExit').addEventListener('click', fairExit);
     if (!p || !p.roundId) { el.textContent = 'Chưa có lượt chơi'; return; }
     const name = p.studentName || 'Học sinh';
     const diff = p.difficultyLabel || (p.difficulty || '').toUpperCase();
-    const target = p.target || 30;
-    el.innerHTML = '<b></b> <span class="diff"></span> • Tiến độ <b></b>/' + target + ' câu';
+    const perStall = p.perStall || p.target || 10;
+    const done = Math.min(p.total || 0, perStall);
+    const score = p.score || 0;
+    el.innerHTML = 'Học sinh: <b></b> • Độ khó: <span class="diff"></span> • Tiến độ: <b></b>/' + perStall + ' câu • Điểm: <b></b>/100 đ';
     el.querySelector('b').textContent = name;
-    el.querySelector('.diff').textContent = diff;
+    el.querySelector('.diff').textContent = diff || 'TRUNG BÌNH';
     const nums = el.querySelectorAll('b');
-    nums[nums.length - 1].textContent = p.total;
+    nums[1].textContent = done;
+    nums[2].textContent = score;
     el.classList.toggle('is-done', !!p.complete);
-    el.title = 'Đúng ' + p.correct + '/' + p.total + ' câu đã trả lời';
+    el.title = 'Học sinh: ' + name + ' • Độ khó: ' + (diff || 'Trung bình') + ' • Tiến độ: ' + done + '/' + perStall + ' câu • Điểm: ' + score + '/100 đ';
+  }
+  window.__fairComboWrong = window.__fairComboWrong || {};
+  window.__fairComboDone = window.__fairComboDone || {};
+  function fairComboPaint() {
+    if (window.CauHoi300 && window.CauHoi300.comboFx && typeof window.CauHoi300.comboFx.paintBadge === 'function') {
+      try { window.CauHoi300.comboFx.paintBadge(); } catch (e) {}
+    }
+  }
+  // Chuỗi combo: đúng ngay lần thử đầu tiên => +1; sai => reset (do recordComboAnswer xử lý).
+  function fairComboRecord(question, ok) {
+    const key = question && question.id;
+    if (!key || window.__fairComboDone[key]) return;
+    window.__fairComboDone[key] = true;
+    const CQ = window.CauHoi300;
+    if (!CQ || typeof CQ.recordComboAnswer !== 'function') return;
+    const firstTry = !window.__fairComboWrong[key];
+    let res = null;
+    try { res = CQ.recordComboAnswer(!!ok, firstTry); } catch (e) { res = null; }
+    fairComboPaint();
+    if (res && res.bonusAwarded) {
+      if (typeof window.__fairAddScore === 'function') { try { window.__fairAddScore(CQ.comboBonus || 5); } catch (e) {} }
+      if (CQ.comboFx && typeof CQ.comboFx.celebrate === 'function') {
+        try { CQ.comboFx.celebrate(res.count); } catch (e) {}
+      }
+    }
   }
   window.FairProgress = {
     refresh: refresh,
     record: function (question, ok) {
       if (!question || !question.id || !window.CauHoi300) return;
       try { window.CauHoi300.markAnswered(question.id, !!ok); } catch (e) {}
+      fairComboRecord(question, ok);
       refresh();
     }
   };
   refresh();
+  fairComboPaint();
   window.addEventListener('storage', refresh);
   setInterval(refresh, 1500);
+})();
+</script>
+<script>
+// ===== NHẠC NỀN TẾT (tet-music.js): tự phát khi vào quầy + duck khi hiện bảng câu hỏi =====
+(function () {
+  if (!window.TetMusic) return;
+  // Tự phát nhạc thi đấu sôi động ở cú click/phím đầu tiên khi vào quầy (~35%).
+  window.TetMusic.autoStart({ volume: 0.35, style: 'race' });
+  // Giảm nhỏ âm lượng (ducking ~15%) khi bảng câu hỏi hiện lên; tăng lại khi bắt đầu đua/bắn.
+  window.TetMusic.observeDuck('#modal');
 })();
 </script>
 </body>

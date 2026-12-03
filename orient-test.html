@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Kiểm tra hướng mô hình</title>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.179.1/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.179.1/examples/jsm/"
+} }
+</script>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0b1220}canvas{display:block}</style>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+
+const params = new URLSearchParams(location.search);
+const which = params.get('model') === 'horse' ? 'horse' : 'duck';
+const explicitFile = params.get('file');
+const urls = explicitFile ? [explicitFile] : (which === 'horse'
+  ? ['./assets/models/horse.glb', './glb/horse.glb']
+  : ['./assets/models/duck.glb', './glb/duck.glb', './glb/rubber_duck.glb']);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1220);
+const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 200);
+camera.position.set(0, 7.5, 17);
+camera.lookAt(0, 1.2, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 2.2));
+const sun = new THREE.DirectionalLight(0xffffff, 2.6);
+sun.position.set(5, 10, 8);
+scene.add(sun);
+const grid = new THREE.GridHelper(40, 40, 0x446688, 0x223344);
+scene.add(grid);
+
+// Mũi tên đỏ chỉ chiều về đích (+X)
+const arrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-1, 0.08, 4.2), 4.5, 0xff3355, 0.9, 0.55);
+scene.add(arrow);
+
+function makeLabel(text, color = '#ffe08a') {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 160;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = color;
+  ctx.font = 'bold 84px Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, c.width / 2, c.height / 2);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  sprite.scale.set(2.2, 0.69, 1);
+  return sprite;
+}
+
+const loader = new GLTFLoader();
+let gltf = null;
+for (const u of urls) {
+  try { gltf = await loader.loadAsync(u); break; } catch (e) { console.warn('fail', u); }
+}
+if (!gltf) {
+  document.body.insertAdjacentHTML('beforeend', '<h1 style="color:#fff;font:700 28px Arial;position:fixed;top:20px;left:20px">Không nạp được mô hình</h1>');
+} else {
+  const yaws = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+  const labels = ['yaw 0°', 'yaw +90°', 'yaw 180°', 'yaw -90°'];
+  const clips = gltf.animations || [];
+  const clip = clips.find(c => /(swim|paddle|run|idle|move)/i.test(c.name || '')) || clips[0] || null;
+  window.__gltfInfo = { clips: clips.map(c => c.name), clip: clip ? clip.name : null };
+  for (let i = 0; i < 4; i++) {
+    const model = SkeletonUtils.clone(gltf.scene);
+    let box = new THREE.Box3().setFromObject(model);
+    let size = box.getSize(new THREE.Vector3());
+    const s = 2.5 / Math.max(size.y, 0.001);
+    model.scale.setScalar(s);
+    model.rotation.y = yaws[i];
+    model.updateMatrixWorld(true);
+    box = new THREE.Box3().setFromObject(model);
+    const center = box.getCenter(new THREE.Vector3());
+    model.position.x -= center.x;
+    model.position.z -= center.z;
+    model.position.y -= box.min.y;
+    model.position.x += -6 + i * 4;
+    if (clip) {
+      const mixer = new THREE.AnimationMixer(model);
+      mixer.clipAction(clip).play();
+      mixer.setTime(0.4);
+      model.updateMatrixWorld(true);
+    }
+    scene.add(model);
+    const label = makeLabel(labels[i]);
+    label.position.set(-6 + i * 4, 3.5, 0);
+    scene.add(label);
+  }
+  const title = makeLabel(which === 'duck' ? 'DUCK.GLB — mũi tên đỏ = +X (về đích)' : 'HORSE.GLB — mũi tên đỏ = +X (về đích)', '#8ff0c0');
+  title.scale.set(7.2, 2.25, 1);
+  title.position.set(0, 5.6, 0);
+  scene.add(title);
+  renderer.render(scene, camera);
+  window.__ready = true;
+}
+</script>
+</body>
+</html>
