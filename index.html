@@ -165,7 +165,7 @@
        • <b>Q</b>: Bật/tắt AO (nếu máy yếu bị giật)<br>
        • <b>Lại gần quầy & nhân vật</b>: Nhận lời chúc Tết</p>
   </div>
-  <div id="fps-badge">ULTRA • GTAO + Bloom + MSAA×4 • <span id="fps-val">60</span> FPS</div>
+  <div id="fps-badge">ULTRA v8 • GTAO + Bloom + MSAA×4 • <span id="fps-val">60</span> FPS</div>
   <div id="greeting-box">
     <div id="greeting-name">Khách Tham Quan</div>
     <div id="greeting-text">Chúc mừng năm mới vạn sự như ý!</div>
@@ -207,6 +207,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { Water } from 'three/addons/objects/Water.js';
 
 // Lúc mới tải trang, khóa phím điều khiển hội chợ cho tới khi người chơi vào cảnh 3D.
 window.__fairStarted = false;
@@ -219,15 +220,16 @@ window.addEventListener('keydown', e => {
 // 1. RENDERER & GTA-STYLE COLOR PIPELINE (ACESFilmic + PCFSoftShadowMap)
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.25));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = null;
+scene.fog = new THREE.FogExp2(0x17182a, 0.0021);
 
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 220);
 camera.position.set(0, 4.4, 24);
@@ -261,16 +263,48 @@ function createSunsetSkyTexture() {
 }
 
 function createNightSkyTexture() {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024; const g = c.getContext('2d');
-  const gr = g.createLinearGradient(0, 0, 0, 1024);
-  gr.addColorStop(0, '#03050f'); gr.addColorStop(0.4, '#0a1230'); gr.addColorStop(0.7, '#17255a'); gr.addColorStop(0.86, '#3a3a6e'); gr.addColorStop(1, '#0c1330');
-  g.fillStyle = gr; g.fillRect(0, 0, 1024, 1024);
-  for (let i = 0; i < 9000; i++) { // dải ngân hà mờ
-    const t = Math.random(), sp = (Math.random() + Math.random() + Math.random() - 1.5) * 90;
-    g.fillStyle = `rgba(190,205,255,${0.02 + Math.random() * 0.05})`;
-    g.beginPath(); g.arc(t * 1024 + sp * 0.3, 120 + t * 360 + sp, 1 + Math.random() * 2.5, 0, 7); g.fill();
+  const size = 2048;
+  const c = document.createElement('canvas');
+  c.width = size; c.height = size;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, size);
+  gr.addColorStop(0, '#02040e');
+  gr.addColorStop(0.34, '#09122d');
+  gr.addColorStop(0.62, '#172650');
+  gr.addColorStop(0.82, '#3c3b70');
+  gr.addColorStop(1, '#10182f');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, size, size);
+
+  // Soft Milky Way band with finer stars and subtle nebula clouds.
+  const nebula = g.createRadialGradient(size * 0.52, size * 0.45, 5, size * 0.52, size * 0.45, size * 0.42);
+  nebula.addColorStop(0, 'rgba(102,127,205,0.10)');
+  nebula.addColorStop(0.55, 'rgba(91,91,173,0.055)');
+  nebula.addColorStop(1, 'rgba(40,50,105,0)');
+  g.fillStyle = nebula;
+  g.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 18000; i++) {
+    const t = Math.random();
+    const spread = (Math.random() + Math.random() + Math.random() - 1.5) * 175;
+    const alpha = 0.018 + Math.random() * 0.075;
+    const radius = Math.random() < 0.035 ? 2.2 + Math.random() * 2.2 : 0.55 + Math.random() * 1.15;
+    g.fillStyle = `rgba(204,216,255,${alpha})`;
+    g.beginPath();
+    g.arc(t * size + spread * 0.28, 210 + t * 720 + spread, radius, 0, Math.PI * 2);
+    g.fill();
   }
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
+
+  // A few warm stars balance the cool moonlit sky.
+  for (let i = 0; i < 240; i++) {
+    const x = Math.random() * size, y = Math.random() * size * 0.72;
+    g.fillStyle = `rgba(255,220,170,${0.08 + Math.random() * 0.18})`;
+    g.beginPath(); g.arc(x, y, 0.7 + Math.random() * 1.0, 0, Math.PI * 2); g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  return tex;
 }
 const skyTex = createNightSkyTexture();
 const skyDome = new THREE.Mesh(
@@ -278,6 +312,60 @@ const skyDome = new THREE.Mesh(
   new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
 );
 scene.add(skyDome);
+
+// Procedural cloud banks add a soft, layered horizon without external assets.
+function createCloudTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 512;
+  const g = c.getContext('2d');
+  for (let i = 0; i < 24; i++) {
+    const x = 80 + Math.random() * 864;
+    const y = 145 + Math.random() * 230;
+    const rx = 45 + Math.random() * 105;
+    const ry = 26 + Math.random() * 55;
+    g.save();
+    g.translate(x, y);
+    g.scale(1, ry / rx);
+    const rg = g.createRadialGradient(0, 0, 2, 0, 0, rx);
+    rg.addColorStop(0, 'rgba(205,211,245,0.34)');
+    rg.addColorStop(0.42, 'rgba(157,164,208,0.18)');
+    rg.addColorStop(1, 'rgba(112,121,170,0)');
+    g.fillStyle = rg;
+    g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  const texture = new THREE.CanvasTexture(c);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+const cloudTexture = createCloudTexture();
+const cloudField = new THREE.Group();
+const cloudSprites = [];
+scene.add(cloudField);
+for (let i = 0; i < 22; i++) {
+  const angle = (i / 22) * Math.PI * 2 + (Math.random() - 0.5) * 0.22;
+  const radius = 78 + Math.random() * 25;
+  const material = new THREE.SpriteMaterial({
+    map: cloudTexture,
+    color: i % 3 === 0 ? 0xd9c4d9 : 0xaeb9df,
+    transparent: true,
+    opacity: 0.13 + Math.random() * 0.075,
+    depthWrite: false,
+    fog: false,
+    toneMapped: false
+  });
+  const cloud = new THREE.Sprite(material);
+  cloud.position.set(
+    Math.cos(angle) * radius,
+    17 + Math.random() * 22,
+    Math.sin(angle) * radius
+  );
+  cloud.scale.set(24 + Math.random() * 28, 7 + Math.random() * 9, 1);
+  cloud.userData = { drift: (Math.random() - 0.5) * 0.34, phase: Math.random() * Math.PI * 2, baseOpacity: material.opacity };
+  cloudField.add(cloud);
+  cloudSprites.push(cloud);
+}
+
 
 // Tạo PMREM Environment để mặt nước và đồ đồng phản chiếu ánh chiều hoàng hôn
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -293,12 +381,12 @@ const sunLight = new THREE.DirectionalLight(0xb8d0ff, 3.4);
 const MOON_POS = new THREE.Vector3(-40, 40, -90);
 sunLight.position.copy(MOON_POS);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(2048, 2048);
-sunLight.shadow.radius = 3;
+sunLight.shadow.mapSize.set(4096, 4096);
+sunLight.shadow.radius = 2.2;
 sunLight.shadow.normalBias = 0.03;
 sunLight.shadow.camera.near = 5;
 sunLight.shadow.camera.far = 200;
-const d = 38;
+const d = 32;
 sunLight.shadow.camera.left = -d;
 sunLight.shadow.camera.right = d;
 sunLight.shadow.camera.top = d;
@@ -307,23 +395,34 @@ sunLight.shadow.bias = -0.0002;
 scene.add(sunLight);
 const moonFill = new THREE.DirectionalLight(0x6f8fe0, 0.9);
 moonFill.position.set(45, 30, 60); scene.add(moonFill);
-scene.environmentIntensity = 1.5;
+scene.environmentIntensity = 1.72;
 
 
 // ===== MẶT TRĂNG + SAO (mặt trăng là nguồn sáng chính: sunLight đặt đúng vị trí mặt trăng) =====
 const moonTex = (() => {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');
-  g.fillStyle = '#e9e5d3'; g.fillRect(0, 0, 1024, 512);
-  for (let i = 0; i < 14; i++) { // biển mặt trăng
-    const x = Math.random() * 1024, y = 80 + Math.random() * 350, r = 40 + Math.random() * 90, rg = g.createRadialGradient(x, y, 0, x, y, r);
-    rg.addColorStop(0, 'rgba(120,118,110,0.55)'); rg.addColorStop(1, 'rgba(120,118,110,0)'); g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 1024;
+  const g = c.getContext('2d');
+  g.fillStyle = '#e9e5d3'; g.fillRect(0, 0, c.width, c.height);
+  for (let i = 0; i < 26; i++) {
+    const x = Math.random() * c.width, y = 80 + Math.random() * 800;
+    const r = 55 + Math.random() * 125;
+    const rg = g.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, 'rgba(120,118,110,0.48)');
+    rg.addColorStop(1, 'rgba(120,118,110,0)');
+    g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
   }
-  for (let i = 0; i < 160; i++) { // hố thiên thạch
-    const x = Math.random() * 1024, y = Math.random() * 512, r = 3 + Math.random() * 18;
-    g.strokeStyle = 'rgba(90,88,82,0.5)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
-    g.fillStyle = 'rgba(255,255,248,0.22)'; g.beginPath(); g.arc(x - r * 0.25, y - r * 0.25, r * 0.7, 0, 7); g.fill();
+  for (let i = 0; i < 320; i++) {
+    const x = Math.random() * c.width, y = Math.random() * c.height;
+    const r = 4 + Math.random() * 24;
+    g.strokeStyle = 'rgba(90,88,82,0.42)'; g.lineWidth = 2;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = 'rgba(255,255,248,0.18)';
+    g.beginPath(); g.arc(x - r * 0.25, y - r * 0.25, r * 0.65, 0, Math.PI * 2); g.fill();
   }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t;
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  return t;
 })();
 const moon = new THREE.Mesh(new THREE.SphereGeometry(6.5, 64, 48), new THREE.MeshBasicMaterial({ map: moonTex, color: new THREE.Color(1.6, 1.6, 1.55), fog: false, toneMapped: false }));
 moon.position.copy(MOON_POS); scene.add(moon);
@@ -333,7 +432,7 @@ const glowC = document.createElement('canvas'); glowC.width = glowC.height = 256
 const moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(glowC), blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true, toneMapped: false }));
 moonGlow.position.copy(MOON_POS).multiplyScalar(1.02); moonGlow.scale.setScalar(64); scene.add(moonGlow);
 
-const STAR_N = 2800, starPos = new Float32Array(STAR_N * 3), starCol = new Float32Array(STAR_N * 3), starSize = new Float32Array(STAR_N), starPh = new Float32Array(STAR_N);
+const STAR_N = 5600, starPos = new Float32Array(STAR_N * 3), starCol = new Float32Array(STAR_N * 3), starSize = new Float32Array(STAR_N), starPh = new Float32Array(STAR_N);
 for (let i = 0; i < STAR_N; i++) {
   const th = Math.random() * Math.PI * 2, y = -0.08 + Math.random() * 1.08, r = Math.sqrt(Math.max(0, 1 - y * y));
   starPos.set([Math.cos(th) * r * 132, y * 132, Math.sin(th) * r * 132], i * 3);
@@ -360,7 +459,7 @@ const warmLanternLights = [
   { pos: [11, 5.8, -11], intensity: 24, dist: 26 }
 ];
 const pointLights = warmLanternLights.map(cfg => {
-  const pl = new THREE.PointLight(0xff8c3b, cfg.intensity, cfg.dist, 1.6);
+  const pl = new THREE.PointLight(0xffa05a, cfg.intensity, cfg.dist, 1.55);
   pl.position.set(...cfg.pos);
   scene.add(pl);
   return pl;
@@ -373,15 +472,23 @@ const dotTex = (() => {
   const rg = g.createRadialGradient(32, 32, 0, 32, 32, 32); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(0.35, 'rgba(255,255,255,0.7)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = rg; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
 })();
-const msaaTarget = new THREE.WebGLRenderTarget(W0 * PR, H0 * PR, { type: THREE.HalfFloatType, samples: 2 });
+const glContext = renderer.getContext();
+const supportedSamples = renderer.capabilities.isWebGL2
+  ? (glContext.getParameter(glContext.MAX_SAMPLES) || 0)
+  : 0;
+const msaaSamples = Math.min(4, supportedSamples);
+const msaaTarget = new THREE.WebGLRenderTarget(W0 * PR, H0 * PR, {
+  type: THREE.HalfFloatType,
+  samples: msaaSamples
+});
 const composer = new EffectComposer(renderer, msaaTarget);
 composer.setPixelRatio(PR);
 composer.addPass(new RenderPass(scene, camera));
 
 // Ambient Occlusion (GTAO): bóng tiếp xúc dưới quầy, chân người, góc tường
 const gtaoPass = new GTAOPass(scene, camera, W0, H0);
-gtaoPass.updateGtaoMaterial({ radius: 0.7, distanceExponent: 1.5, thickness: 1.2, scale: 1.1, samples: 8, distanceFallOff: 1.0, screenSpaceRadius: false });
-gtaoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 8 });
+gtaoPass.updateGtaoMaterial({ radius: 0.62, distanceExponent: 1.35, thickness: 1.15, scale: 1.22, samples: 16, distanceFallOff: 0.92, screenSpaceRadius: false });
+gtaoPass.updatePdMaterial({ lumaPhi: 9, depthPhi: 1.8, normalPhi: 2.6, radius: 7, rings: 3, samples: 12 });
 composer.addPass(gtaoPass);
 // Sửa lỗi ô đen quanh đèn lồng: GTAO vẽ cả sprite/quầng sáng/vật thể trong suốt như hình khối đặc rồi tính bóng.
 // Ẩn chúng chỉ trong lúc GTAO chạy (ảnh chính đã vẽ xong trước đó nên không bị mất).
@@ -395,7 +502,7 @@ gtaoPass.render = function (...args) {
   hidden.forEach(o => { o.visible = true; });
 };
 
-const bloomPass = new UnrealBloomPass(new THREE.Vector2(W0, H0), 0.32, 0.5, 0.92);
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(W0, H0), 0.42, 0.48, 0.84);
 composer.addPass(bloomPass);
 
 // Color grading điện ảnh: chromatic aberration nhẹ + vignette + film grain + tương phản ấm
@@ -407,17 +514,50 @@ const GradeShader = {
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     void main(){
       vec2 c = vUv - 0.5; float d = dot(c,c);
-      vec2 off = c * d * 0.0035;
+      vec2 off = c * d * 0.0014;
       vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
-      col = mix(vec3(dot(col, vec3(0.2126,0.7152,0.0722))), col, 1.12);
+      col = mix(vec3(dot(col, vec3(0.2126,0.7152,0.0722))), col, 1.08);
       col *= vec3(1.04, 1.0, 0.94);
-      col *= 1.0 - smoothstep(0.12, 0.62, d) * 0.55;
-      col += (hash(vUv * 1500.0 + time) - 0.5) * 0.008;
+      col *= 1.0 - smoothstep(0.14, 0.68, d) * 0.38;
+      col += (hash(vUv * 1500.0 + time) - 0.5) * 0.0025;
       gl_FragColor = vec4(col, 1.0);
     }`
 };
 const gradePass = new ShaderPass(GradeShader);
 composer.addPass(gradePass);
+
+// Fine unsharp mask keeps brick joints, sign edges and character silhouettes crisp.
+const SharpenShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    resolution: { value: new THREE.Vector2(W0 * PR, H0 * PR) },
+    strength: { value: 0.24 }
+  },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform vec2 resolution;
+    uniform float strength;
+    varying vec2 vUv;
+    void main() {
+      vec2 px = 1.0 / resolution;
+      vec3 center = texture2D(tDiffuse, vUv).rgb;
+      vec3 blur =
+        texture2D(tDiffuse, vUv + vec2(px.x, 0.0)).rgb +
+        texture2D(tDiffuse, vUv - vec2(px.x, 0.0)).rgb +
+        texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb +
+        texture2D(tDiffuse, vUv - vec2(0.0, px.y)).rgb +
+        texture2D(tDiffuse, vUv + px).rgb +
+        texture2D(tDiffuse, vUv - px).rgb +
+        texture2D(tDiffuse, vUv + vec2(px.x, -px.y)).rgb +
+        texture2D(tDiffuse, vUv + vec2(-px.x, px.y)).rgb;
+      blur *= 0.125;
+      vec3 sharp = clamp(center + (center - blur) * strength, 0.0, 1.0);
+      gl_FragColor = vec4(sharp, 1.0);
+    }`
+};
+const sharpenPass = new ShaderPass(SharpenShader);
+composer.addPass(sharpenPass);
 composer.addPass(new OutputPass());
 
 window.addEventListener('keydown', e => {
@@ -447,7 +587,7 @@ function upgradeMaterials() {
 setTimeout(upgradeMaterials, 800);
 
 // Pháo hoa trên bầu trời (phát sáng qua Bloom)
-const FW_BURSTS = 8, FW_N = 320, FW_TOTAL = FW_BURSTS * FW_N;
+const FW_BURSTS = 10, FW_N = 420, FW_TOTAL = FW_BURSTS * FW_N;
 const fwPos = new Float32Array(FW_TOTAL * 3), fwCol = new Float32Array(FW_TOTAL * 3);
 const fwVel = new Float32Array(FW_TOTAL * 3), fwLife = new Float32Array(FW_TOTAL);
 const fwGeo = new THREE.BufferGeometry();
@@ -542,7 +682,7 @@ function explodeBurst(cx, cy, cz, col) {
 
 // Tia pháo bắn lên (có vệt đuôi) rồi mới nổ ở đỉnh
 const rockets = [], RK_G = 7;
-const TR_N = 600, trPos = new Float32Array(TR_N * 3), trCol = new Float32Array(TR_N * 3), trLife = new Float32Array(TR_N), trVel = new Float32Array(TR_N * 3);
+const TR_N = 900, trPos = new Float32Array(TR_N * 3), trCol = new Float32Array(TR_N * 3), trLife = new Float32Array(TR_N), trVel = new Float32Array(TR_N * 3);
 const trGeo = new THREE.BufferGeometry();
 trGeo.setAttribute('position', new THREE.BufferAttribute(trPos, 3));
 trGeo.setAttribute('color', new THREE.BufferAttribute(trCol, 3));
@@ -950,16 +1090,29 @@ const weaveTex = (() => {
 
 // ===== SẠP RIÊNG CHO TỪNG GIAN HÀNG (mỗi quầy một kiểu kiến trúc + họa tiết riêng) =====
 function wheelTex() {
-  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
-  const labels = ['LỘC', 'PHÚC', 'THỌ', 'MAY MẮN', 'TÀI', 'AN KHANG', 'LÌ XÌ', 'SUNG TÚC', 'VẠN SỰ', 'NHƯ Ý'], cols = ['#d62828', '#ffd166', '#2a9d8f', '#f77f00', '#9b5de5'], step = Math.PI * 2 / 10;
+  const size = 1024, center = size / 2, radius = center - 8;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  const labels = ['LỘC', 'PHÚC', 'THỌ', 'MAY MẮN', 'TÀI', 'AN KHANG', 'LÌ XÌ', 'SUNG TÚC', 'VẠN SỰ', 'NHƯ Ý'];
+  const cols = ['#d62828', '#ffd166', '#2a9d8f', '#f77f00', '#9b5de5'];
+  const step = Math.PI * 2 / 10;
   for (let i = 0; i < 10; i++) {
     const a0 = i * step - Math.PI / 2 - step / 2;
-    g.beginPath(); g.moveTo(256, 256); g.arc(256, 256, 252, a0, a0 + step); g.closePath(); g.fillStyle = cols[i % 5]; g.fill();
-    g.strokeStyle = '#fff3c4'; g.lineWidth = 3; g.stroke();
-    g.save(); g.translate(256, 256); g.rotate(a0 + step / 2); g.fillStyle = i % 5 === 1 ? '#6b1010' : '#fff8e0'; g.font = 'bold 30px Arial, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(labels[i], 228, 0); g.restore();
+    g.beginPath(); g.moveTo(center, center); g.arc(center, center, radius, a0, a0 + step); g.closePath();
+    g.fillStyle = cols[i % 5]; g.fill();
+    g.strokeStyle = '#fff3c4'; g.lineWidth = 5; g.stroke();
+    g.save(); g.translate(center, center); g.rotate(a0 + step / 2);
+    g.fillStyle = i % 5 === 1 ? '#6b1010' : '#fff8e0';
+    g.font = 'bold 52px Arial, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+    g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 4;
+    g.fillText(labels[i], radius - 56, 0); g.restore();
   }
-  g.beginPath(); g.arc(256, 256, 34, 0, 7); g.fillStyle = '#ffd166'; g.fill();
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t;
+  g.beginPath(); g.arc(center, center, 68, 0, Math.PI * 2); g.fillStyle = '#ffd166'; g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  return t;
 }
 function stallPanelTex(kind) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 320;
@@ -1121,6 +1274,57 @@ const waterPool = new THREE.Mesh(
 );
 waterPool.position.set(0, duckBooth.tableTopY + 0.1, duckBooth.d * 0.34);
 duckBooth.booth.add(waterPool);
+
+// Real-time reflective water surface with procedural normal waves.
+// Water.js renders the surrounding scene into a reflection target and animates distortion.
+function createProceduralWaterNormals() {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size; canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const image = ctx.createImageData(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4;
+      const nx = 128 + Math.sin(x * 0.055 + Math.sin(y * 0.031) * 2.2) * 28;
+      const ny = 128 + Math.cos(y * 0.061 + Math.sin(x * 0.027) * 1.8) * 24;
+      image.data[i] = nx;
+      image.data[i + 1] = ny;
+      image.data[i + 2] = 246;
+      image.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.NoColorSpace;
+  texture.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+  return texture;
+}
+const duckWaterNormals = createProceduralWaterNormals();
+const duckWater = new Water(
+  new THREE.PlaneGeometry(4.52, 0.98, 1, 1),
+  {
+    textureWidth: 1024,
+    textureHeight: 512,
+    waterNormals: duckWaterNormals,
+    sunDirection: new THREE.Vector3(-0.32, 0.82, 0.46).normalize(),
+    sunColor: 0xffe5b8,
+    waterColor: 0x0d668b,
+    distortionScale: 2.1,
+    size: 0.8,
+    fog: true
+  }
+);
+duckWater.rotation.x = -Math.PI / 2;
+duckWater.position.set(
+  0,
+  waterPool.position.y + 0.121,
+  waterPool.position.z
+);
+duckWater.renderOrder = 2;
+duckBooth.booth.add(duckWater);
 
 // Đàn vịt bơi trong hồ
 for (let i = -1.6; i <= 1.6; i += 0.8) {
@@ -1378,7 +1582,7 @@ characterConfigs.forEach(cfg => {
 });
 
 // 11. CÁNH HOA ĐÀO / MAI RƠI NHẸ TRONG GIÓ
-const petalCount = 260;
+const petalCount = 420;
 const petalGeo = new THREE.BufferGeometry();
 const petalPos = new Float32Array(petalCount * 3);
 const petalCol = new Float32Array(petalCount * 3);
@@ -1433,6 +1637,10 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
   composer.setSize(window.innerWidth, window.innerHeight);
+  if (sharpenPass) sharpenPass.uniforms.resolution.value.set(
+    window.innerWidth * renderer.getPixelRatio(),
+    window.innerHeight * renderer.getPixelRatio()
+  );
 });
 
 // 13. VÒNG LẶP CHUYỂN ĐỘNG MƯỢT 60 FPS
@@ -1484,17 +1692,70 @@ gSign.position.set(0, 5.35, 0.3); gate.add(gSign);
 [-2.4, 2.4].forEach(x => { const l = gAdd(lanternGeo, lanternMat, x, 4.95, 0.1); l.scale.set(1.5, 1.85, 1.5); });
 scene.add(gate);
 
+const blossomTrees = [];
 function blossomTree(x, z, col, sc = 1) {
-  const t = new THREE.Group(); t.position.set(x, 0, z); t.scale.setScalar(sc);
+  const lod = new THREE.LOD();
+  lod.position.set(x, 0, z);
+  lod.scale.setScalar(sc);
+
   const bark = new THREE.MeshPhysicalMaterial({ color: 0x4a2c17, roughness: 0.95 });
-  const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, 2.2, 24), bark); tr.position.y = 1.1; tr.castShadow = true; t.add(tr);
-  const fm = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.75, sheen: 1, sheenColor: new THREE.Color(0xffffff) });
+  const fm = new THREE.MeshPhysicalMaterial({
+    color: col,
+    roughness: 0.72,
+    sheen: 1,
+    sheenColor: new THREE.Color(0xffffff)
+  });
+
+  // Near: full branch and blossom detail.
+  const high = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.18, 2.2, 24), bark);
+  trunk.position.y = 1.1;
+  trunk.castShadow = true;
+  high.add(trunk);
   for (let i = 0; i < 6; i++) {
-    const a = i * 1.05, br = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.06, 1.3, 12), bark);
-    br.position.set(Math.cos(a) * 0.5, 2.4, Math.sin(a) * 0.5); br.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9); t.add(br);
-    for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.36 + Math.random() * 0.2, 24, 16), fm); b.position.set(Math.cos(a) * (0.9 + k * 0.25), 2.9 + k * 0.18, Math.sin(a) * (0.9 + k * 0.25)); b.castShadow = true; t.add(b); }
+    const a = i * 1.05;
+    const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.06, 1.3, 12), bark);
+    branch.position.set(Math.cos(a) * 0.5, 2.4, Math.sin(a) * 0.5);
+    branch.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9);
+    high.add(branch);
+    for (let k = 0; k < 3; k++) {
+      const blossom = new THREE.Mesh(new THREE.SphereGeometry(0.36 + Math.random() * 0.2, 24, 16), fm);
+      blossom.position.set(Math.cos(a) * (0.9 + k * 0.25), 2.9 + k * 0.18, Math.sin(a) * (0.9 + k * 0.25));
+      blossom.castShadow = true;
+      high.add(blossom);
+    }
   }
-  scene.add(t);
+  lod.addLevel(high, 0);
+
+  // Mid: fewer low-poly blossom clusters.
+  const medium = new THREE.Group();
+  const midTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 2.15, 10), bark);
+  midTrunk.position.y = 1.075;
+  midTrunk.castShadow = true;
+  medium.add(midTrunk);
+  for (let i = 0; i < 5; i++) {
+    const a = i * Math.PI * 0.4;
+    const cluster = new THREE.Mesh(new THREE.SphereGeometry(0.58, 12, 8), fm);
+    cluster.position.set(Math.cos(a) * 0.72, 2.55 + (i % 2) * 0.28, Math.sin(a) * 0.72);
+    cluster.castShadow = true;
+    medium.add(cluster);
+  }
+  lod.addLevel(medium, 34);
+
+  // Far: one compact silhouette for the distant fairground.
+  const far = new THREE.Group();
+  const farTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.2, 2.0, 7), bark);
+  farTrunk.position.y = 1;
+  far.add(farTrunk);
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(1.05, 10, 7), fm);
+  crown.position.y = 2.8;
+  far.add(crown);
+  lod.addLevel(far, 62);
+
+  lod.userData.windPhase = Math.random() * Math.PI * 2;
+  scene.add(lod);
+  blossomTrees.push(lod);
+  return lod;
 }
 [[-6.2, 20.2, 0xff8fb1], [6.2, 20.2, 0xff8fb1], [-6.6, 14.8, 0xffc800], [6.6, 14.8, 0xffc800]].forEach(([x, z, c]) => blossomTree(x, z, c, 1.15));
 
@@ -1509,10 +1770,17 @@ const steam = Array.from({ length: 10 }, (_, i) => { const m = new THREE.Mesh(ne
 
 let fpsAcc = 0, fpsN = 0, qLevel = 2, autoOn = false;
 function applyQuality(l) {
-  qLevel = l; gtaoPass.enabled = l >= 2;
-  const pr = l === 0 ? 1 : Math.min(window.devicePixelRatio, 1.5);
-  renderer.setPixelRatio(pr); composer.setPixelRatio(pr); composer.setSize(window.innerWidth, window.innerHeight);
-  starMat.uniforms.pr.value = pr; bloomPass.strength = l === 0 ? 0.2 : 0.32;
+  qLevel = l;
+  gtaoPass.enabled = l >= 2;
+  const pr = l === 0 ? 1 : Math.min(window.devicePixelRatio || 1, l === 1 ? 1.75 : 2.25);
+  renderer.setPixelRatio(pr);
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  composer.setPixelRatio(pr);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  starMat.uniforms.pr.value = pr;
+  bloomPass.strength = l === 0 ? 0.22 : (l === 1 ? 0.34 : 0.42);
+  if (sharpenPass) sharpenPass.uniforms.strength.value = l === 0 ? 0.12 : (l === 1 ? 0.2 : 0.24);
+  if (sharpenPass) sharpenPass.uniforms.resolution.value.set(window.innerWidth * pr, window.innerHeight * pr);
 }
 const qUI = document.createElement('div');
 qUI.style.cssText = 'position:fixed;top:64px;right:18px;z-index:10;background:rgba(15,10,25,.78);border:1px solid rgba(255,209,102,.4);border-radius:10px;padding:8px 12px;font-size:12px;color:#ffd166;backdrop-filter:blur(8px);line-height:1.8';
@@ -1637,6 +1905,21 @@ function updateExtras(dt, t) {
   autoQuality(dt, t);
   starMat.uniforms.time.value = t;
   moonGlow.material.opacity = 0.9 + Math.sin(t * 0.4) * 0.08;
+  cloudSprites.forEach(cloud => {
+    cloud.position.x += cloud.userData.drift * dt;
+    if (cloud.position.x > 104) cloud.position.x = -104;
+    if (cloud.position.x < -104) cloud.position.x = 104;
+    cloud.material.opacity = cloud.userData.baseOpacity * (0.88 + 0.12 * Math.sin(t * 0.18 + cloud.userData.phase));
+  });
+  blossomTrees.forEach(tree => {
+    tree.update(camera);
+    const sway = Math.sin(t * 0.55 + tree.userData.windPhase) * 0.018;
+    tree.rotation.z = sway;
+    tree.rotation.x = Math.cos(t * 0.42 + tree.userData.windPhase) * 0.012;
+  });
+  if (duckWater && duckWater.material.uniforms.time) {
+    duckWater.material.uniforms.time.value = t * 0.48;
+  }
   for (let i = 0; i < fairyN; i++) { const p = fairyPal[i % 4], b = 0.45 + 0.55 * Math.max(0, Math.sin(t * 2.4 + i * 1.3)); fairyMesh.setColorAt(i, fcol.setRGB(p[0] * b, p[1] * b, p[2] * b)); }
   fairyMesh.instanceColor.needsUpdate = true;
   tierLanterns.forEach(g => { g.rotation.z = Math.sin(t * 1.1 + g.userData.ph) * 0.05; g.rotation.x = Math.cos(t * 0.9 + g.userData.ph) * 0.04; });
